@@ -1,0 +1,15 @@
+[
+  {"id": "A0-shipped", "agent": "shipped", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14"}, "changed": "Shipped agent, pinned reference model. The baseline."},
+  {"id": "A1-model-swap", "agent": "shipped", "env": {"LLM_MODEL": "gpt-6-luna"}, "changed": "A0 with only the model swapped."},
+  {"id": "A2-no-restart", "agent": "loop", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14", "LOOP_RESTART": "0"}, "changed": "A0 without restarting and re-sending the failed transcript."},
+  {"id": "A3-compact-prompt", "agent": "loop", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14", "LOOP_COMPACT": "1"}, "changed": "A0 with a condensed policy and tool list."},
+  {"id": "B0-lean-same-model", "agent": "lean", "lean": {"model": "gpt-4.1-mini-2025-04-14", "effort": ""}, "changed": "One interpretation call plus policy in code, on the baseline's own model."},
+  {"id": "B1-lean", "agent": "lean", "lean": {}, "changed": "B0 on gpt-6-luna with reasoning off. The proposed point."},
+  {"id": "C1-no-tripwires", "agent": "lean", "lean": {"tripwires": false}, "changed": "B1 without the free must-be-human patterns."},
+  {"id": "C2-no-precheck", "agent": "lean", "lean": {"precheck": false}, "changed": "B1 without reading limits before calling a tool."},
+  {"id": "C3-no-grounding", "agent": "lean", "lean": {"grounding": false}, "changed": "B1 without checking extracted values against the message."},
+  {"id": "C4-full-policy", "agent": "lean", "lean": {"prompt": "full_policy"}, "changed": "B1 with the whole policy.md added to the prompt."},
+  {"id": "C5-reasoning-low", "agent": "lean", "lean": {"effort": "low", "max_output_tokens": 1500}, "changed": "B1 with low reasoning effort."},
+  {"id": "C6-fallback", "agent": "lean", "lean": {"fallback_model": "gpt-6-luna", "fallback_effort": "medium", "max_output_tokens": 2500}, "changed": "B1 with a second, reasoning call when validation fails."},
+  {"id": "C7-rules-only", "agent": "lean", "lean": {"interpreter": "rules"}, "changed": "No model: patterns only. Shows what the model buys."}
+]
