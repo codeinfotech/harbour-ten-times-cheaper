@@ -1,0 +1,59 @@
+{
+  "handoffs": 9,
+  "required": 5,
+  "needless": 4,
+  "automatable_cases": 7,
+  "by_reason": {
+    "policy_third_party": 2,
+    "contact_value_missing": 1,
+    "reading_fee_id_mismatch": 1,
+    "policy_vulnerable": 1,
+    "identity_check_failed": 1,
+    "outside_agent_scope": 1,
+    "reading_amount_not_in_quote": 1,
+    "policy_legal": 1
+  },
+  "needless_by_reason": {
+    "contact_value_missing": 1,
+    "policy_third_party": 1,
+    "policy_vulnerable": 1,
+    "reading_amount_not_in_quote": 1
+  },
+  "needless_with_failed_quote_check": 1,
+  "needless_cases": [
+    {
+      "case_id": "c_0114",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [
+        "digits_not_offered"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0084",
+      "handoff_reason": "policy_third_party",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_third_party: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0031",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0024",
+      "handoff_reason": "reading_amount_not_in_quote",
+      "reading_problems": [
+        "amount_not_in_quote"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_amount_not_in_quote: needs a person. Completed so far: nothing."
+    }
+  ]
+}
