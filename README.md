@@ -34,7 +34,7 @@ python3.11 -m venv .venv && .venv/bin/pip install pytest
 
 ```bash
 .venv/bin/python scripts/demo.py            # replays saved model replies: no key, no network, no cost
-.venv/bin/python scripts/demo.py --live     # real calls; needs LLM_API_KEY, about $0.002
+.venv/bin/python scripts/demo.py --live     # real calls through the metering gateway; needs LLM_API_KEY, about 1 cent
 ```
 
 The demo runs in this order:
@@ -103,7 +103,7 @@ All results are one run per point on the 180 public cases, except P5, which has 
 |---|---|
 | `lean/` | the agent (frozen at `cdec807`) |
 | `bench/` | runner, metering gateway, safety check, points `configs.json`, prices, stand-in model |
-| `tests/` | 476 tests, one per policy rule and per known failure |
+| `tests/` | 478 tests, one per policy rule and per known failure |
 | `vendor/references/` | Harbour, cases and official scorers, unmodified |
 | `results/raw/` | every run, failures included: ledgers, prompts and replies, audit logs, reports |
 | `results/` | `summary.md`, `analysis.md`, `pareto.jsonl`, `pareto.png`, `manifest.json`, `sweep_log.jsonl` |
