@@ -47,7 +47,8 @@ MAX_ATTEMPTS = 3        # per case, and only when a call's cost is unknown
 MAX_RATE_LIMIT_RERUNS = 8   # per case, counted apart from the attempts above
 BACKOFF_S = 2.0         # doubles each time, up to a minute, when the provider names no wait
 MAX_WAIT_S = 300.0      # asked to wait longer than this, stop instead
-SPEND_CAP_USD = 10.0    # across everything in results/raw
+SPEND_CAP_USD = 4.50    # across everything in results/raw: the $5 credit, less a margin
+OVER_ESTIMATE = 1.5     # a run costing more than this times its printed estimate is stopped
 
 
 class Stopped(RuntimeError):
@@ -87,6 +88,12 @@ class Lanes:
         with self.changed:
             self.count = max(1, self.count - 1)
             self.not_before = max(self.not_before, time.monotonic() + wait)
+
+
+def cost_limit(point: dict, cases: int) -> float:
+    """What one run may cost before it is stopped. Unlimited for a point with no estimate."""
+    est = point.get("est_usd_per_case") or 0
+    return OVER_ESTIMATE * est * cases if est else float("inf")
 
 
 def load_cases(path: Path) -> list[dict]:
@@ -226,13 +233,14 @@ def deferrals(rows: list[dict]) -> dict:
 
 
 def run_point(point: dict, cases: list[dict], cases_path: Path, out: Path, *, jobs: int,
-              upstream: tuple[str, str], prices: dict, budget: float, meta: dict) -> dict:
+              upstream: tuple[str, str], prices: dict, budget: float, meta: dict,
+              cost_limit: float = float("inf")) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     meta = {"run_id": out.name, "point": point, "cases": len(cases), "jobs": jobs,
             "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "input_sha256": hashlib.sha256(cases_path.read_bytes()).hexdigest(),
             "upstream_host": upstream[0].split("//")[-1].split("/")[0], **meta}
-    gateway, seed, lanes = Gateway(out, prices, *upstream), seed_tables(), Lanes(jobs)
+    gateway, seed, lanes = Gateway(out, prices, *upstream, limit=cost_limit), seed_tables(), Lanes(jobs)
     done: list = []
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -393,8 +401,8 @@ def main() -> int:
         upstream = upstream_from_env()
         if paid := [p for p in points if models_used(p)]:
             cost = sum(p["est_usd_per_case"] for p in paid) * len(cases) * a.repeat
-            print(f"Estimated cost ${cost:.4f} ({len(cases)} cases x {a.repeat} for {', '.join(p['id'] for p in paid)}). "
-                  f"Left under the ${SPEND_CAP_USD:.0f} cap: ${budget:.2f}.")
+            print(f"Estimated cost ${cost:.4f}, and any run costing {OVER_ESTIMATE} times its share is stopped ({len(cases)} cases x {a.repeat} for {', '.join(p['id'] for p in paid)}). "
+                  f"Left under the ${SPEND_CAP_USD:.2f} cap: ${budget:.2f}.")
             if not a.yes:
                 print("Nothing was run. Add --yes to go ahead.")
                 return 0
@@ -407,7 +415,8 @@ def main() -> int:
             result = run_point(point, cases, CASE_FILES[a.cases], out / f"{a.cases}-{point['id']}-r{n}-{stamp}",
                                jobs=a.jobs, upstream=upstream, prices=prices,
                                budget=budget if a.fake else SPEND_CAP_USD - spent(raw),
-                               meta={"round": n, "synthetic": a.fake, "preflight": [] if i else checked})
+                               meta={"round": n, "synthetic": a.fake, "preflight": [] if i else checked},
+                               cost_limit=float("inf") if a.fake else cost_limit(point, len(cases)))
             print(describe(point["id"], result), flush=True)
             if result["status"] != "completed":
                 return 1

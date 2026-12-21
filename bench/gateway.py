@@ -155,7 +155,9 @@ class _Server(ThreadingHTTPServer):
 
 
 class Gateway:
-    def __init__(self, out: Path, prices: dict, upstream: str, api_key: str = "") -> None:
+    def __init__(self, out: Path, prices: dict, upstream: str, api_key: str = "",
+                 limit: float = float("inf")) -> None:
+        self.limit = limit  # stop forwarding once this run has cost more than this
         self.upstream, self.api_key, self.prices = upstream, api_key, prices
         self.changed = threading.Condition()
         self.rows: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -223,6 +225,9 @@ class Gateway:
                 row["call"] = len(self.rows[key])
                 self.last_reply[key] = text
                 self.spend += row["cost_usd"] or 0.0
+                if self.spend > self.limit:
+                    self.stopped = self.stopped or (f"this run cost ${self.spend:.4f}, over 1.5 times its estimate"
+                                                    f" (limit ${self.limit:.4f})")
                 self.ledger.write(json.dumps(row) + "\n")
                 self.calls.write(json.dumps({"case_id": case_id, "attempt": int(attempt), "call": row["call"],
                                              "stage": stage, "status": status, "request": request,

@@ -192,3 +192,29 @@ def test_reading_import_is_not_reachable_from_the_agent():
     assert isinstance(Reading(), Reading)
     code = "import sys, lean.agent; assert not [m for m in sys.modules if 'perfect' in m or m.startswith('bench')]"
     assert subprocess.run([sys.executable, "-c", code], cwd=ROOT).returncode == 0
+
+
+# ---- budget ---------------------------------------------------------------------------------
+
+def test_total_spend_is_capped_at_four_fifty():
+    assert run.SPEND_CAP_USD == 4.50
+    left = run.SPEND_CAP_USD - run.spent(ROOT / "results" / "raw")
+    proc = subprocess.run([sys.executable, "-m", "bench.run", "--points", "P5"], cwd=ROOT, capture_output=True, text=True)
+    assert "$4.50 cap" in proc.stdout and f"${left:.2f}" in proc.stdout and "Nothing was run" in proc.stdout
+
+
+def test_a_run_costing_more_than_half_again_its_estimate_is_stopped(tmp_path):
+    point = {**POINTS["P5"], "est_usd_per_case": 0.00001}  # the stand-in costs far more than this
+    with FakeModel() as fake:
+        out = tmp_path / "run"
+        result = run.run_point(point, CASES[:60], run.CASE_FILES["public"], out, jobs=4, upstream=(fake.url, ""),
+                               prices=PRICES, budget=1e9, meta={}, cost_limit=run.cost_limit(point, 60))
+        called = sum(fake.calls.values())
+    assert run.cost_limit(point, 60) == pytest.approx(1.5 * 0.00001 * 60)
+    assert result["status"] == "incomplete" and "1.5 times" in result["reason"] and called < 20
+    assert not (out / "report.json").exists() and result["spend_usd"] > 0
+
+
+def test_estimates_follow_the_last_measured_run():
+    est = {p: POINTS[p]["est_usd_per_case"] for p in POINTS}
+    assert 0.00033 <= est["P5"] <= 0.00038 and est["P4"] > est["P8"] > est["P5"] > est["P6"] and est["P7"] > est["P5"]
