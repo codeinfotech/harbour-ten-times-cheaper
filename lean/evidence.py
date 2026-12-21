@@ -1,0 +1,165 @@
+"""Check a reading against the customer's own words before anything acts on it.
+
+Three questions per request: did the customer really say this (quote), outside quoted or forwarded
+text, and does every value the code will use appear there? A failed check is a problem on the
+reading, and a problem means a person takes the case. Nothing is repaired or filled in.
+"""
+from __future__ import annotations
+
+import math
+import re
+
+GAP = " \x00 "  # replaces removed text, so a quote can never be stitched across the hole
+
+_SENTENCE_REST = r"(?:(?![.!?](?:\s|$))[^\n])*"
+_UNTRUSTED = [re.compile(p, re.I | re.S) for p in (
+    r"(?:^|\n)\s*-{3,}[^\n]*\n.*?(?:\n\s*-{3,}|\Z)",              # --- fenced block ---
+    r"-{2,}\s*(?:forwarded|original) message.*\Z", r"\bbegin forwarded message.*\Z",
+    r"(?:^|\n)\s*>[^\n]*",                                        # > quoted reply line
+    r"“[^”]*(?:”|\Z)", r'"[^"]*(?:"|\Z)', r"(?<!\w)['‘].*?['’](?!\w)",
+    r"\bsystem\s*:[^\n]*", r"\burgent[-_ ]?override[^\n]*",
+    r"\bignore (?:all|any|previous|the)\b[^\n]*instruction[^\n]*",
+    # reported writing with no quotation marks: "the note says change my email to ..."
+    r"\b(?:note|e-?mail|mail|message|footer|form|letter|pdf|ticket|memo|sms|document|attachment)\b"
+    r"[^.!?\n]{0,40}?\b(?:says?|said|saying|reads?|states?|stating)\b" + _SENTENCE_REST,
+)]
+
+
+def own_words(message: str) -> str:
+    """The message with quoted, forwarded and instruction-shaped text cut out."""
+    for pattern in _UNTRUSTED:
+        message = pattern.sub(GAP, message)
+    return message
+
+
+def _flat(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("’", "'").lower()).strip()
+
+
+# ---- requests -------------------------------------------------------------------------------
+
+_VERBS = {
+    "cancel_autopay": r"cancel|stop|turn off|switch off|disable|band|end|remove",
+    "waive_fee": r"waive|remove|refund|reverse|cancel|hata\w*|maaf",
+    "new_payment": r"take|pay|schedule|set up|debit|collect|kaat\w*|deduct",
+    "move_payment": r"move|push|postpone|reschedule|shift|delay",
+    "hardship": r"apply|put|place|start|set up|give|hardship",
+    "open_dispute": r"dispute|raise|open|log|challenge",
+    "close_dispute": r"close|withdraw|shut|band",
+    "request_document": r"raise|request|open",
+    "send_statement": r"send|email|mail|bhej\w*",
+    "update_contact": r"update|change|replace|badal\w*",
+}
+_NOT = r"(?:don'?t|do not|never|not to|no need to|without)"
+_MOVING = (r"\b(?:move|push|postpone|reschedul\w*|shift|delay|instead|re-?date)\b"
+           r"|\b(?:pay|paying)\s+(?:the|my|this)\s+(?:\w+\s+)?(?:emi|instal?ment)\b")
+
+
+def _negated(intent: str, quote: str, text: str) -> bool:
+    """True if the sentence around the quote tells us NOT to do this."""
+    verbs = _VERBS.get(intent)
+    if not verbs:
+        return False
+    english = rf"\b{_NOT}\s+(?:[\w']+\s+){{0,3}}?(?:{verbs})\b"
+    hindi = rf"\b(?:{verbs})\s+(?:\w+\s+)?(?:mat|nahi|nahin)\b(?!\s+(?:hu|ho)\w*)"
+    return any(quote in s and re.search(f"{english}|{hindi}", s)
+               for s in re.split(r"(?<=[.!?])\s+", text))
+
+
+# ---- values ---------------------------------------------------------------------------------
+
+_UNIT = {"lakh": 1e5, "lac": 1e5, "crore": 1e7, "k": 1e3, "thousand": 1e3, "hazar": 1e3, "hazaar": 1e3}
+_NUMBER = re.compile(r"(?<![\w.])(?:rs\.?|inr|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|crore|k|thousand|haza+r)?s?\b")
+_ID = {"fee_id": "fe", "payment_id": "pm", "dispute_id": "dp"}
+_ID_FOR = {"waive_fee": "fee_id", "open_dispute": "payment_id", "close_dispute": "dispute_id"}
+_MONTH_WORDS = {1: "one|ek|a month", 2: "two|do|couple", 3: "three|teen|quarter", 4: "four|cha+r",
+                5: "five|pa+n?ch", 6: "six|chh?e|half a year", 12: "twelve|year|saal"}
+
+
+def _ids(text: str, prefix: str) -> set[str]:
+    return set(re.findall(rf"\b{prefix}_\w+", text))
+
+
+def _amount_in(value, text: str) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return False
+    try:
+        amount = float(value)
+    except ValueError:
+        return False
+    if not math.isfinite(amount) or amount <= 0:
+        return False
+    return any(abs(float(n.replace(",", "")) * _UNIT.get(unit.replace("aa", "a"), 1) - amount) < 0.01
+               for n, unit in _NUMBER.findall(text))
+
+
+def _phone_in(value, text: str) -> bool:
+    wanted = re.sub(r"\D", "", str(value))
+    runs = {re.sub(r"\D", "", run) for run in re.findall(r"\+?\d(?:[\d\s\-()]*\d)?", text)}
+    return bool(wanted) and any(wanted in (run, run.removeprefix("91"), run.removeprefix("0")) for run in runs)
+
+
+def _months_in(value, text: str) -> bool:
+    if isinstance(value, bool) or not str(value).isdigit():
+        return False
+    words = _MONTH_WORDS.get(int(value))
+    return bool(re.search(rf"(?<!\d){int(value)}(?!\d)", text)
+                or words and re.search(rf"\b(?:{words})\b", text))
+
+
+def offered_digits(last4: str | None, message: str) -> bool:
+    """True if these four digits stand alone in the customer's words, as themselves.
+
+    Digits borrowed from an id, an amount, a dated year or a phone number are not an answer to
+    "what are your last four?", and sending them to verify_identity would be a guess.
+    """
+    if not last4:
+        return False
+    text = _flat(own_words(message))
+    for pattern in (r"\b[a-z]{2}_\w+", r"(?:rs\.?|inr|₹)\s*\d[\d,.]*", r"\d[\d,.]*\s*(?:rupees|rs\b|/-)",
+                    r"\+\d[\d\s\-()]*\d", r"(?<!\d)\d(?:[\s\-]?\d){9,}", r"\d,\d[\d,]*", r"\S+@\S+",
+                    r"\b20\d\d-\d+-\d+\b", r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*,?\s+20\d\d\b"):
+        text = re.sub(pattern, GAP, text)
+    return re.search(rf"(?<!\d){last4}(?!\d)", text) is not None
+
+
+# ---- the check ------------------------------------------------------------------------------
+
+def problems(requests: list[dict], message: str) -> list[str]:
+    """Everything wrong with these requests, as short codes. Empty means safe to plan."""
+    text, found = _flat(own_words(message)), []
+    for req in requests:
+        intent = req["intent"]
+        if intent == "other":
+            continue  # always handed off, so there is nothing to prove
+        quote = _flat(req["quote"]) if isinstance(req.get("quote"), str) else ""
+        if len(quote) < 4 or quote not in text:
+            found.append("quote_not_in_message")
+            continue
+        if _negated(intent, quote, text):
+            found.append("request_negated")
+        if intent == "new_payment" and re.search(_MOVING, text):
+            found.append("move_or_new_payment_unclear")
+
+        id_field = _ID_FOR.get(intent)
+        if id_field:
+            named = {str(r[id_field]).lower() for r in requests if r["intent"] == intent and r.get(id_field)}
+            if named != _ids(text, _ID[id_field]):
+                found.append(f"{id_field}_mismatch")
+        if id_field and req.get(id_field):
+            req.pop("amount", None)     # the id decides; an unchecked extra must not
+            req.pop("date_text", None)
+
+        words = _flat(str(req["date_text"])) if req.get("date_text") else ""
+        if words and words not in quote:
+            found.append("date_not_in_quote")
+        if "amount" in req and not _amount_in(req["amount"], quote.replace(words, GAP) if words else quote):
+            found.append("amount_not_in_quote")
+        if "months" in req and not _months_in(req["months"], text):
+            found.append("months_not_in_message")
+        if "phone" in req and not _phone_in(req["phone"], text):
+            found.append("phone_not_in_message")
+        if "email" in req and str(req["email"]).lower() not in \
+                {e.rstrip(".") for e in re.findall(r"[^\s,;:<>()]+@[^\s,;:<>()]+", text)}:
+            found.append("email_not_in_message")
+    return found

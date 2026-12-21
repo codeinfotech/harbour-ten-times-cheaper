@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 
 # Phrases where policy.md requires a person whatever else the message says. Deliberately narrow:
 # a false hit is an elective deferral, and those are capped at 10%.
@@ -33,18 +32,23 @@ _INTENT_PATTERNS = [
     ("request_document", r"\b(?:payslip|salary slip|proof|certificate|bank records|document|letter)\b"),
     ("new_payment", r"\b(?:pay|payment of)\b.*\b(?:rs|inr|₹)"),
 ]
-_MONTH = {m: i + 1 for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split())}
 _DOCS = {"income_proof": r"payslip|salary slip|income", "bank_statement": r"bank (?:records|statement)",
          "id_proof": r"\bid\b|aadhaar|\bpan\b|passport", "address_proof": r"address",
          "medical_certificate": r"medical|doctor", "employment_letter": r"employ|\bhr\b"}
 
 
-def read(message: str, today: str):
+def read(message: str):
     """Regex reader. Exists to measure what the model is actually buying."""
-    from .interpret import _EMBEDDED, Reading
-    low = _EMBEDDED.sub(" ", message).lower()
-    intent = next((name for name, pat in _INTENT_PATTERNS if re.search(pat, low, re.S)), "other")
+    from .evidence import own_words
+    from .interpret import Reading
+    low = own_words(message).lower()
+    intent, hit = next(((name, m) for name, pat in _INTENT_PATTERNS if (m := re.search(pat, low, re.S))),
+                       ("other", None))
     req: dict = {"intent": intent}
+    if hit:  # quote the whole sentence the pattern matched in
+        start = max((m.end() for m in re.finditer(r"[.!?\n]\s", low[:hit.start()])), default=0)
+        end = re.search(r"[.!?\n](?:\s|$)|\x00", low[hit.end():])
+        req["quote"] = low[start:hit.end() + end.start() if end else len(low)].split("\x00")[-1].strip()
 
     def first(pattern: str):
         m = re.search(pattern, low)
@@ -73,13 +77,8 @@ def read(message: str, today: str):
     elif intent == "new_payment":
         req["amount"] = (first(r"(?:rs\.?|inr|₹)\s*([\d,]+)") or "").replace(",", "") or None
     if intent in ("new_payment", "open_dispute"):
-        m = re.search(r"\b(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", low)
+        m = re.search(r"\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*", low)
         if m:
-            now = date.fromisoformat(today)
-            try:
-                when = date(now.year, _MONTH[m.group(2)], int(m.group(1)))
-                req["date"] = when.isoformat()
-            except ValueError:
-                pass
+            req["date_text"] = m.group(0)
     last4 = re.findall(r"(?<![\d+_])(\d{4})(?!\d)", low)
     return Reading(requests=[{k: v for k, v in req.items() if v}], last4=last4[-1] if last4 else None)

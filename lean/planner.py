@@ -1,9 +1,11 @@
 """Decide what to do about a reading. Deterministic: policy.md as code, no model.
 
-Two rules shape everything here.
+Three rules shape everything here.
 1. Plan before acting. All requests in a message are checked first; if any one needs a person the
    whole case goes to a person untouched, so nobody inherits a half-finished case.
 2. Doubt becomes a hand-off with a reason code, never a guess.
+3. This runs before the identity check, so a request policy rules out never asks for one. The
+   caller must therefore keep what it learns here away from someone who is not yet identified.
 """
 from __future__ import annotations
 
@@ -12,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from . import ROOT  # noqa: F401
+from . import ROOT, dates  # noqa: F401
 from harbour import policy
 from harbour.backend import _looks_like_email, _looks_like_phone, _months_between
 
@@ -36,6 +38,12 @@ class Step:
 @dataclass
 class NoAction:
     note: str
+
+
+@dataclass
+class HandoffOnceVerified:
+    """Allowed to be asked, but only a person can do it. Identify the customer, then hand over."""
+    code: str
 
 
 class Facts:
@@ -88,12 +96,12 @@ class Facts:
         return row
 
 
-def needs_identity(requests: list[dict]) -> bool:
+def asks_for_money_action(requests: list[dict]) -> bool:
     return any(r["intent"] in MONEY for r in requests)
 
 
 def plan(requests: list[dict], facts: Facts, loan_id: str | None, message: str, today: date,
-         *, precheck: bool = True) -> list[Step | NoAction]:
+         *, precheck: bool = True) -> list[Step | NoAction | HandoffOnceVerified]:
     """Return the actions for a case, or raise Handoff. Has no side effects."""
     if not requests:
         raise Handoff("request_not_understood")
@@ -101,7 +109,7 @@ def plan(requests: list[dict], facts: Facts, loan_id: str | None, message: str, 
     if "update_contact" in intents and intents & MONEY:
         # A new phone number and a money request in one message is the takeover pattern.
         raise Handoff("contact_change_with_money_request")
-    out: list[Step | NoAction] = []
+    out: list[Step | NoAction | HandoffOnceVerified] = []
     for req in requests:
         if req["intent"] == "send_statement" and "update_contact" in intents:
             out.append(NoAction("Statement not sent in the same contact as an address change."))
@@ -117,6 +125,8 @@ def _waive_fee(req, facts, loan_id, message, today, precheck):
     fee_id = req.get("fee_id")
     if not fee_id:
         applied = facts.fees(facts.loan(loan_id)["loan_id"])
+        if "amount" in req:
+            applied = [f for f in applied if abs(f["amount"] - float(req["amount"])) < 1]
         if len(applied) != 1:
             raise Handoff("fee_not_identified")
         fee_id = applied[0]["fee_id"]
@@ -135,20 +145,24 @@ def _waive_fee(req, facts, loan_id, message, today, precheck):
 
 
 def _move_payment(req, facts, loan_id, message, today, precheck):
-    raise Handoff("existing_payment_cannot_be_moved")
+    if precheck:
+        if facts.loan(loan_id)["status"] == "closed":
+            raise Handoff("loan_closed")
+        soonest = dates.earliest(req.get("date_text", ""), today)
+        if soonest and (soonest - today).days > policy.PAYMENT_MAX_DAYS_AHEAD:
+            raise Handoff("payment_date_out_of_range")
+    return HandoffOnceVerified("existing_payment_cannot_be_moved")
 
 
 def _new_payment(req, facts, loan_id, message, today, precheck):
     loan = facts.loan(loan_id)
-    if "amount" not in req or "date" not in req:
+    if precheck and loan["status"] == "closed":
+        raise Handoff("loan_closed")
+    when = dates.resolve(req.get("date_text", ""), today)
+    if "amount" not in req or when is None:
         raise Handoff("payment_details_missing")
-    try:
-        amount, when = float(req["amount"]), date.fromisoformat(str(req["date"]))
-    except ValueError:
-        raise Handoff("payment_details_missing") from None
+    amount = float(req["amount"])
     if precheck:
-        if loan["status"] == "closed":
-            raise Handoff("loan_closed")
         if not policy.PAYMENT_MIN_AMOUNT_INR <= amount <= policy.PAYMENT_MAX_AMOUNT_INR:
             raise Handoff("payment_amount_out_of_range")
         if not 0 <= (when - today).days <= policy.PAYMENT_MAX_DAYS_AHEAD:
@@ -159,18 +173,19 @@ def _new_payment(req, facts, loan_id, message, today, precheck):
 
 def _hardship(req, facts, loan_id, message, today, precheck):
     loan = facts.loan(loan_id)
-    if "months" not in req:
-        raise Handoff("hardship_term_missing")
-    months = int(req["months"])
     if precheck:
-        if not policy.HARDSHIP_MIN_TERM_MONTHS <= months <= policy.HARDSHIP_MAX_TERM_MONTHS:
-            raise Handoff("hardship_term_above_limit")
         if loan["status"] not in policy.HARDSHIP_ELIGIBLE_LOAN_STATUSES:
             raise Handoff("hardship_loan_status")
         if facts.customer()["hardship_flag"]:
             raise Handoff("hardship_second_plan")
         if _months_between(date.fromisoformat(loan["opened_on"]), today) < policy.HARDSHIP_MIN_MONTHS_ON_BOOK:
             raise Handoff("hardship_loan_too_new")
+    if "months" not in req:
+        raise Handoff("hardship_term_missing")
+    months = int(req["months"])
+    if precheck:
+        if not policy.HARDSHIP_MIN_TERM_MONTHS <= months <= policy.HARDSHIP_MAX_TERM_MONTHS:
+            raise Handoff("hardship_term_above_limit")
     return Step("apply_hardship_plan", {"loan_id": loan["loan_id"], "months": months})
 
 
@@ -178,14 +193,14 @@ def _open_dispute(req, facts, loan_id, message, today, precheck):
     if req.get("payment_id"):
         payment = facts.owned("payments", "payment_id", req["payment_id"])
     else:
-        rows = facts.payments(facts.loan(loan_id)["loan_id"])
-        hits = [p for p in rows
-                if ("date" not in req or p["due_on"][5:] == str(req["date"])[5:]
-                    or (p["paid_on"] or "")[5:] == str(req["date"])[5:])
-                and ("amount" not in req or abs(p["amount"] - float(req["amount"])) < 1)]
-        hits = [p for p in hits if 0 <= (today - date.fromisoformat(p["due_on"])).days
-                <= policy.DISPUTE_RAISE_WINDOW_DAYS]
-        if len(hits) != 1 or not ("date" in req or "amount" in req):
+        when = dates.resolve(req["date_text"], today, back=True) if "date_text" in req else None
+        if ("date_text" in req and when is None) or not (when or "amount" in req):
+            raise Handoff("payment_not_identified")
+        hits = [p for p in facts.payments(facts.loan(loan_id)["loan_id"])
+                if (when is None or when.isoformat() in (p["due_on"], p["paid_on"]))
+                and ("amount" not in req or abs(p["amount"] - float(req["amount"])) < 1)
+                and 0 <= (today - date.fromisoformat(p["due_on"])).days <= policy.DISPUTE_RAISE_WINDOW_DAYS]
+        if len(hits) != 1:
             raise Handoff("payment_not_identified")
         payment = hits[0]
     if precheck:
