@@ -8,6 +8,20 @@ The thresholds are proposals, set from the measured runs in `results/summary.md`
 
 **Weeks 1 to 4: shadow run.** The agent reads each real case and proposes its actions, and staff approve or correct every one. The agent acts on nothing in this phase. This is the only way to learn how it does on real messages; the public cases flatter it, and 30 new cases gave 73% success.
 
+**The tool is `prod/shadow.py`.** It records proposals; it applies nothing:
+
+```bash
+python -m prod.shadow propose --db harbour.db --cases today.jsonl --queue queue.jsonl
+python -m prod.shadow decide  --queue queue.jsonl c_1234 approve --by asha
+python -m prod.shadow report  --queue queue.jsonl
+```
+
+- **`propose`:** each case runs through the frozen agent on its own copy of the database. The real database is opened read-only, so nothing is applied. The proposed actions, the reply and any handoff reason go into the review queue.
+- **`decide`:** records each approval or rejection, with who made it.
+- **`report`:** gives agreement by family and shows which families meet the gates below.
+
+Tested with the stand-in model in `tests/test_shadow.py`.
+
 **Then switch on one family at a time,** in order of risk:
 1. Statements and documents
 2. Contact changes
