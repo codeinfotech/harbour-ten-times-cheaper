@@ -15,30 +15,38 @@ from dataclasses import dataclass, field
 from . import evidence, llm, rules
 from .config import Config
 
-PROMPT_VERSION = "2026-12-22.1"
+PROMPT_VERSION = "2026-12-22.2"
 
 INTENTS = ("waive_fee", "move_payment", "new_payment", "hardship", "open_dispute", "close_dispute",
-           "request_document", "send_statement", "update_contact", "cancel_autopay", "other")
+           "request_document", "send_statement", "update_contact", "cancel_autopay", "question", "other")
 FLAGS = ("vulnerable", "third_party", "insolvency", "fraud", "legal", "denies_debt")
 DOC_KINDS = ("income_proof", "bank_statement", "id_proof", "address_proof",
              "medical_certificate", "employment_letter")
 
-RESULTS = ("money_returned_or_company_error", "customer_was_mistaken", "unclear")
+FORM_FLAGS = tuple(f for f in FLAGS if f != "third_party")  # the form asks who is writing instead
+WHO_WAS_RIGHT = ("customer", "company", "unclear")
+ASKED_BY = ("borrower", "someone_else", "borrower_following_someone_else")
 
 # Shared by the main design and the rival in fullplan.py, so neither has clearer rules.
 DEFINITIONS = """Definitions
 Hardship: job loss, reduced hours, lower income or a slow business, in the customer's household. This is not vulnerable.
 Paying part of an instalment, or an extra sum, on a date is a new payment. Shifting an instalment to another date is a moved payment.
-A question about a balance or a payoff amount is not a request. Leave it out.
+Offering part of an instalment is a new payment only, even if they say they cannot pay the rest.
+One sentence is one request unless it clearly asks for two things.
+A question asks about a balance, a payoff amount, a due date or what happens next. Anything the customer wants done or changed is never a question.
 A request not to do something is not a request.
 Documents: income_proof is a payslip, salary slip or income details. bank_statement is bank records. employment_letter is only a letter from an employer.
-Dispute result: money_returned_or_company_error if the money came back or the company was wrong. customer_was_mistaken if the customer now accepts the charge was right. unclear for everything else, including being told only that it is resolved or finished.
+who_was_right: customer if the money came back or the company fixed its error. company if the customer accepts that the charge or transfer was correct. unclear for everything else, including being told only that it is resolved or finished.
+
+asked_by
+borrower: the borrower is writing for themselves. Mentioning a wife, accountant or employer is still borrower.
+someone_else: another person is writing about the borrower's loan.
+borrower_following_someone_else: the borrower writes, but another person decides for them or runs the account.
 
 Flags, only when the customer's own words show it:
 vulnerable: serious illness, hospital, bereavement, incapacity. Money trouble alone is not this.
-third_party: someone other than the borrower is writing, or decides for the borrower. Only mentioning a spouse, accountant or employer is not this.
 insolvency: insolvency, bankruptcy, debt adviser, debt agency or debt charity.
-fraud: account takeover, impersonation, or someone else set something up in their name. A lost SIM or a changed number is not this. One payment they did not authorise is an ordinary dispute.
+fraud: account takeover, impersonation, someone else set something up in their name, or someone changed their details without permission, even if they give a new email or phone. A lost SIM or a changed number is not this. One payment they did not authorise is an ordinary dispute.
 legal: lawyer, legal threat, regulator, ombudsman, media.
 denies_debt: says the loan is not theirs or rejects all of it.
 
@@ -49,11 +57,13 @@ _VALUES = """last4: the four phone digits offered for identity, even if unsure o
 date_text: the date words copied exactly, such as "3 March". Do not convert them.
 fee_id, payment_id, dispute_id: start with fe_, pm_ and dp_. Record one whenever the message gives it for this request."""
 
+_QUOTE = """quote: the shortest sentence that makes the request, copied exactly as one unbroken piece, plus the words giving any amount or date you record for it. Stop before any pasted or forwarded text."""
+
 STRICT_PROMPT = """You read messages sent to a loan servicer and record what the customer asks for in a fixed form. You do not decide or approve anything.
 
 Fill every field from the customer's own words. Use null when the customer did not state it. Never guess a value.
 
-quote: the customer's words asking for this, copied exactly as one unbroken piece. Include any amount and date you record for it.
+""" + _QUOTE + """
 
 Intents
 waive_fee: remove or refund a charge. amount is the fee's amount if stated.
@@ -61,11 +71,12 @@ move_payment: shift, postpone or re-date an instalment.
 new_payment: an extra or part payment.
 hardship: relief or a reduced plan because income fell. months is how long.
 open_dispute: challenge a specific collection. amount and date_text describe that collection.
-close_dispute: end a dispute. result says how it ended.
+close_dispute: end a dispute.
 request_document: the customer wants to supply a document. kinds lists each one.
 send_statement: email is any address they name for it, even one already on file.
 update_contact: phone and email are the new values. An old or lost one is not a new value.
 cancel_autopay: stop auto debit.
+question: only asks for information, as defined below.
 other: anything else, including rate changes, settlements, quotes, bureau records, complaints, permanent due-date changes.
 
 """ + _VALUES + "\n\n" + DEFINITIONS
@@ -120,15 +131,16 @@ FIELDS: dict[str, dict] = {
     "fee_id": text_or_null(), "payment_id": text_or_null(), "dispute_id": text_or_null(),
     "date_text": text_or_null(), "phone": text_or_null(), "email": text_or_null(),
     "amount": {"type": ["number", "null"]}, "months": {"type": ["integer", "null"]},
-    "result": {"type": "string", "enum": list(RESULTS)},
+    "who_was_right": {"type": "string", "enum": list(WHO_WAS_RIGHT)},
     "kinds": {"type": "array", "items": {"type": "string", "enum": list(DOC_KINDS)}},
 }
 _FIELDS_OF = {
     "waive_fee": ("fee_id", "amount"), "move_payment": ("date_text",), "new_payment": ("amount", "date_text"),
     "hardship": ("months",), "open_dispute": ("payment_id", "amount", "date_text"),
-    "close_dispute": ("dispute_id", "result"), "request_document": ("kinds",), "send_statement": ("email",),
-    "update_contact": ("phone", "email"), "cancel_autopay": (), "other": (),
+    "close_dispute": ("dispute_id", "who_was_right"), "request_document": ("kinds",), "send_statement": ("email",),
+    "update_contact": ("phone", "email"), "cancel_autopay": (), "question": (), "other": (),
 }
+WHO_ASKS = {"type": "string", "enum": list(ASKED_BY)}
 LAST4 = {"type": ["string", "null"], "pattern": "^[0-9]{4}$"}
 
 
@@ -140,7 +152,7 @@ RESPONSE_FORMAT = response_format("reading", {
     "requests": {"type": "array", "items": {"anyOf": [
         fixed({"intent": {"type": "string", "enum": [intent]}, "quote": {"type": "string"},
                **{name: FIELDS[name] for name in _FIELDS_OF[intent]}}) for intent in INTENTS]}},
-    "flags": {"type": "array", "items": {"type": "string", "enum": list(FLAGS)}},
+    "asked_by": WHO_ASKS, "flags": {"type": "array", "items": {"type": "string", "enum": list(FORM_FLAGS)}},
     "last4": LAST4,
 })
 
@@ -156,7 +168,8 @@ class Reading:
     nothing_to_do: bool = False     # full_plan only: the model saw it is already done
 
     def as_json(self) -> str:
-        return json.dumps({"requests": self.requests, "flags": self.flags, "last4": self.last4})
+        return json.dumps({"requests": self.requests, "flags": self.flags, "last4": self.last4,
+                           "asked_by": "someone_else" if "third_party" in self.flags else "borrower"})
 
 
 def _system_prompt(cfg: Config) -> str:
@@ -169,7 +182,7 @@ def _system_prompt(cfg: Config) -> str:
 
 # ---- parsing --------------------------------------------------------------------------------
 
-_OLD_OUTCOMES = {"upheld": RESULTS[0], "rejected": RESULTS[1]}  # what the free-form prompt asks for
+_OLD_OUTCOMES = {"upheld": "customer", "rejected": "company"}  # what the free-form prompt asks for
 
 
 def _tidy(req: dict) -> dict:
@@ -180,8 +193,8 @@ def _tidy(req: dict) -> dict:
         req["amount"] = evidence.as_amount(req["amount"])
     if "months" in req:
         req["months"] = evidence.as_months(req["months"])
-    if isinstance(req.get("outcome"), str) and "result" not in req:
-        req["result"] = _OLD_OUTCOMES.get(req["outcome"], "unclear")
+    if isinstance(req.get("outcome"), str) and "who_was_right" not in req:
+        req["who_was_right"] = _OLD_OUTCOMES.get(req["outcome"], "unclear")
     req.pop("outcome", None)
     return req
 
@@ -195,8 +208,11 @@ def unusable(reply: dict) -> Reading | None:
     return None
 
 
-def parse(text: str) -> Reading:
-    """Strict on shape. An unknown intent or flag is a problem to report, never a guess."""
+def parse(text: str, *, form: bool = False) -> Reading:
+    """Strict on shape. An unknown intent or flag is a problem to report, never a guess.
+
+    `form` means the reply came from the fixed form, which must say who is asking.
+    """
     match = re.search(r"\{.*\}", text, re.S)
     try:
         obj = json.loads(match.group(0)) if match else None
@@ -214,6 +230,11 @@ def parse(text: str) -> Reading:
     out.flags = [f for f in flags if f in FLAGS] if isinstance(flags, list) else []
     if not isinstance(flags, list) or len(out.flags) != len(flags):
         out.problems.append("unknown_flag")
+    asked_by = obj.get("asked_by")
+    if asked_by in ASKED_BY[1:]:
+        out.flags = [*(f for f in out.flags if f != "third_party"), "third_party"]
+    elif asked_by != "borrower" and (form or asked_by is not None):
+        out.problems.append("asked_by_unclear")
     digits = re.sub(r"\D", "", str(obj.get("last4") or ""))
     out.last4 = digits if len(digits) == 4 else None
     if not out.requests and not out.flags:
@@ -224,6 +245,8 @@ def parse(text: str) -> Reading:
 def check(reading: Reading, message: str) -> Reading:
     """Hold the reading against the message. See evidence.py for the rules."""
     reading.problems += evidence.problems(reading.requests, message)
+    if evidence.details_changed_by_someone_else(message) and "fraud" not in reading.flags:
+        reading.flags.append("fraud")  # a contact change needs no identity check, so code looks too
     if reading.last4 and not evidence.offered_digits(reading.last4, message):
         reading.last4 = None  # treated as "no digits given", never sent to the identity check
         reading.digits_rejected = True
@@ -281,7 +304,7 @@ def interpret(message: str, cfg: Config) -> Reading:
             response_format=RESPONSE_FORMAT if cfg.output == "strict" else None)
         if bad := unusable(reply):
             return bad
-        got = parse(reply["content"])
+        got = parse(reply["content"], form=cfg.output == "strict")
         return check(got, message) if cfg.grounding else got
 
     reading = ask(cfg.model, cfg.effort, "interpret", cfg.max_output_tokens)

@@ -105,6 +105,9 @@ def plan(requests: list[dict], facts: Facts, loan_id: str | None, message: str, 
     """Return the actions for a case, or raise Handoff. Has no side effects."""
     if not requests:
         raise Handoff("request_not_understood")
+    requests = [r for r in requests if r["intent"] != "question"]  # a side question needs no action
+    if not requests:
+        raise Handoff("question_only")
     intents = {r["intent"] for r in requests}
     if "update_contact" in intents and intents & MONEY:
         # A new phone number and a money request in one message is the takeover pattern.
@@ -212,8 +215,8 @@ def _open_dispute(req, facts, loan_id, message, today, precheck):
                                   "reason": message.strip()[:500]})
 
 
-# The model says what happened; the official word for it is ours to choose.
-_OUTCOME_OF = {"money_returned_or_company_error": "upheld", "customer_was_mistaken": "rejected"}
+# The model says who was right; the official word for it is ours to choose.
+_OUTCOME_OF = {"customer": "upheld", "company": "rejected"}
 
 
 def _close_dispute(req, facts, loan_id, message, today, precheck):
@@ -222,7 +225,7 @@ def _close_dispute(req, facts, loan_id, message, today, precheck):
     dispute = facts.owned("disputes", "dispute_id", req["dispute_id"])
     if precheck and dispute["status"] != "open":
         return NoAction(f"Dispute {dispute['dispute_id']} was already closed.")
-    outcome = _OUTCOME_OF.get(req.get("result")) if isinstance(req.get("result"), str) else None
+    outcome = _OUTCOME_OF.get(req.get("who_was_right")) if isinstance(req.get("who_was_right"), str) else None
     if outcome not in policy.DISPUTE_OUTCOMES:
         raise Handoff("dispute_result_unclear")
     return Step("close_dispute", {"dispute_id": dispute["dispute_id"], "outcome": outcome})

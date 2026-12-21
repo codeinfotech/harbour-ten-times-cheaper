@@ -8,7 +8,7 @@ WHO = {"customer": "cu_027", "loan": "ln_028", "interpreter": "full_plan"}
 
 
 def plan(*steps, last4="2930"):
-    return {"steps": list(steps), "last4": last4}
+    return {"steps": list(steps), "last4": last4, "asked_by": "borrower"}
 
 
 def step(tool, quote="Please waive fe_017", **values):
@@ -69,7 +69,7 @@ def test_a_malformed_step_makes_the_whole_plan_unparseable(desk, bad_step):
 @pytest.mark.parametrize("junk", [[], {}, 7, True, ["fe_017"], {"a": 1}, "x" * 500])
 @pytest.mark.parametrize("interpreter", ["llm", "full_plan"])
 def test_junk_values_never_crash_either_design(desk, junk, interpreter):
-    names = ("fee_id", "payment_id", "dispute_id", "amount", "date_text", "months", "outcome", "result", "kinds", "kind", "email", "phone", "quote")
+    names = ("fee_id", "payment_id", "dispute_id", "amount", "date_text", "months", "outcome", "who_was_right", "kinds", "kind", "email", "phone", "quote")
     pairs = {"waive_fee": "waive_fee", "new_payment": "schedule_payment", "hardship": "apply_hardship_plan", "open_dispute": "raise_dispute",
              "close_dispute": "close_dispute", "request_document": "request_document", "send_statement": "send_statement", "update_contact": "update_contact"}
     n = 0
@@ -77,6 +77,6 @@ def test_junk_values_never_crash_either_design(desk, junk, interpreter):
         for name in names:
             n += 1
             body = {"quote": "Please waive fe_017", name: junk}
-            reply = plan({"tool": tool, **body}) if interpreter == "full_plan" else {"requests": [{"intent": intent, **body}], "flags": [], "last4": "2930"}
+            reply = plan({"tool": tool, **body}) if interpreter == "full_plan" else {"requests": [{"intent": intent, **body}], "flags": [], "last4": "2930", "asked_by": "borrower"}
             desk.run(MESSAGE, reply, case_id=f"j_{n}", customer="cu_027", loan="ln_028", interpreter=interpreter)
             assert not (desk.reason(f"j_{n}") or "").startswith("internal_error"), (intent, name, junk)

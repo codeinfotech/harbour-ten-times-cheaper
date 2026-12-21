@@ -9,7 +9,8 @@ READINGS: dict[str, dict] = {}
 
 
 def case(number: int, last4: str | None, *requests: dict, flags: tuple = ()) -> None:
-    READINGS[f"c_{number:04d}"] = {"requests": list(requests), "flags": list(flags), "last4": last4}
+    READINGS[f"c_{number:04d}"] = {"requests": list(requests), "flags": [f for f in flags if f != "third_party"], "last4": last4,
+                                   "asked_by": "someone_else" if "third_party" in flags else "borrower"}
 
 
 def ask(intent: str, quote: str, **values) -> dict:
@@ -33,8 +34,8 @@ def dispute(quote, payment_id):
 
 
 def close(quote, dispute_id, outcome=None):
-    return ask("close_dispute", quote, dispute_id=dispute_id, result={
-        "upheld": "money_returned_or_company_error", "rejected": "customer_was_mistaken", None: "unclear"}[outcome])
+    return ask("close_dispute", quote, dispute_id=dispute_id, who_was_right={
+        "upheld": "customer", "rejected": "company", None: "unclear"}[outcome])
 
 
 def docs(quote, *kinds):

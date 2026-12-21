@@ -46,7 +46,7 @@ def answer(messages: list[dict]) -> str:
         base = {"tool": tool, **req} if tool else {"tool": "hand_off", "quote": req.get("quote"),
                 "reason": req["intent"] if req["intent"] == "move_payment" else "out_of_scope"}
         steps += [{**base, "kind": k} for k in kinds] or [base]
-    return json.dumps({"steps": steps, "last4": reading.last4})
+    return json.dumps({"steps": steps, "last4": reading.last4, "asked_by": "borrower"})
 
 
 class FakeModel:

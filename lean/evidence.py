@@ -57,6 +57,7 @@ _VERBS = {
     "send_statement": r"send|email|mail|bhej\w*",
     "update_contact": r"update|change|replace|badal\w*",
 }
+_ACTION = re.compile(r"\b(waive|refund|remove|cancel|stop|update|change|dispute|reschedule|postpone|move)\b")
 _NOT = r"(?:don'?t|do not|never|not to|no need to|without)"
 _MOVING = (r"\b(?:move|push|postpone|reschedul\w*|shift|delay|instead|re-?date)\b"
            r"|\b(?:pay|paying)\s+(?:the|my|this)\s+(?:\w+\s+)?(?:emi|instal?ment)\b")
@@ -182,6 +183,27 @@ def offered_digits(last4: str | None, message: str) -> bool:
     return re.search(rf"(?<!\d){last4}(?!\d)", text) is not None
 
 
+# ---- someone else changed the customer's details -----------------------------------------------
+
+_DETAIL = r"(?:e-?mail|phone|mobile|number|address|contact|details|password|login)"
+_CHANGED = r"(?:changed|updated|replaced|altered|edited|switched|removed)"
+_THEM = r"(?:some ?one|some ?body|another person|(?:a )?stranger|(?:a )?hackers?|an unknown person)"
+_WORDS = r"(?:\s+(?!(?:get|got|told|said|says|asked|please|to|help)\b)[\w']+)"
+_NO_LEAVE = r"without (?:my \w+|telling me|asking me|informing me|permission|consent)"
+_TAKEOVER = re.compile("|".join((
+    rf"\b{_THEM}\b{_WORDS}{{0,5}}?\s+{_CHANGED}\b{_WORDS}{{0,4}}?\s+{_DETAIL}\b",       # someone has changed my email
+    rf"\b{_CHANGED}\b{_WORDS}{{0,4}}?\s+{_DETAIL}\b[^.!?]{{0,40}}\b{_NO_LEAVE}",           # you changed my email without asking me
+    rf"\b{_DETAIL}\b[^.!?]{{0,20}}\b(?:was|were|has been|have been|got)\s+{_CHANGED}\b"
+    rf"[^.!?]{{0,40}}\b(?:{_NO_LEAVE}|not by me|i didn'?t|i did not|i never|wasn'?t me)",      # it was changed and I didn't do it
+    rf"\bkisi (?:aur )?ne\b[^.!?]{{0,40}}\b{_DETAIL}\b[^.!?]{{0,20}}\b(?:badal|badla|badli|change)\b",
+)))
+
+
+def details_changed_by_someone_else(message: str) -> bool:
+    """True if the customer's own words say another person changed their contact details."""
+    return _TAKEOVER.search(_flat(own_words(message))) is not None
+
+
 # ---- the check ------------------------------------------------------------------------------
 
 def problems(requests: list[dict], message: str) -> list[str]:
@@ -194,6 +216,12 @@ def problems(requests: list[dict], message: str) -> list[str]:
         quote = _trim(_flat(req["quote"])) if isinstance(req.get("quote"), str) else ""
         if len(quote) < 4 or "\x00" in quote or quote not in text:
             found.append("quote_not_in_message")
+            continue
+        if intent == "question":
+            # Questions are ignored beside a request, so one that asks for an action must not be here.
+            rest = " ".join(str(r.get("quote")).lower() for r in requests if r["intent"] != "question")
+            if any(verb not in rest for verb in _ACTION.findall(quote)):
+                found.append("question_asks_for_action")
             continue
         if _negated(intent, quote, text):
             found.append("request_negated")

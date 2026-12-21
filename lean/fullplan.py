@@ -11,7 +11,7 @@ import re
 
 from . import llm
 from .config import Config
-from .interpret import (_VALUES, DEFINITIONS, FIELDS, FLAGS, LAST4, Reading, check, fixed, parse,
+from .interpret import (_QUOTE, _VALUES, DEFINITIONS, FIELDS, FLAGS, FORM_FLAGS, LAST4, WHO_ASKS, Reading, check, fixed, parse,
                         response_format, unusable)
 from .planner import Facts
 
@@ -19,8 +19,7 @@ PLAN_PROMPT = """You are a loan-servicing agent. Given a customer's message and 
 
 Fill every field from the customer's own words. Use null when the customer did not state it. Never guess a value.
 
-quote: the customer's words asking for this step, copied exactly as one unbroken piece. Include any amount and date you record for it.
-""" + _VALUES + """
+""" + _QUOTE + "\n" + _VALUES + """
 
 Tools and their limits
 waive_fee: only if applied, Rs 2500 or less, and fewer than 2 waived on that loan in 365 days. amount is the fee's amount if stated.
@@ -28,10 +27,11 @@ schedule_payment: new payments only. Rs 100 to 500000, within 60 days, loan not 
 apply_hardship_plan: 1 to 6 months, loan active or delinquent and at least 6 months old, customer not on a plan.
 cancel_autopay
 raise_dispute: due within 120 days, no open dispute on it. amount and date_text describe that collection.
-close_dispute: result says how it ended.
+close_dispute
 request_document: one step for each document the customer wants to supply.
 send_statement: email is any address they name for it. Only the address on file is allowed.
 update_contact: phone and email are the new values. An old or lost one is not a new value.
+question: the customer only asks for information, as defined below. Code ignores it beside another step.
 hand_off: reason is a flag below, or move_payment (they want an instalment moved), limit (a rule above blocks it), unclear, or out_of_scope.
 
 If any part must be handed off, return only the hand_off step.
@@ -41,22 +41,23 @@ If what they ask is already done (fee already waived, autopay already off, dispu
 
 _INTENT = {"waive_fee": "waive_fee", "schedule_payment": "new_payment", "apply_hardship_plan": "hardship",
            "cancel_autopay": "cancel_autopay", "raise_dispute": "open_dispute", "close_dispute": "close_dispute",
-           "request_document": "request_document", "send_statement": "send_statement", "update_contact": "update_contact"}
+           "request_document": "request_document", "send_statement": "send_statement", "update_contact": "update_contact",
+           "question": "question"}
 
 
-_REASONS = [*FLAGS, "move_payment", "limit", "unclear", "out_of_scope"]
+_REASONS = [*FORM_FLAGS, "move_payment", "limit", "unclear", "out_of_scope"]
 _FIELDS_OF = {
     "waive_fee": ("fee_id", "amount"), "schedule_payment": ("amount", "date_text"), "apply_hardship_plan": ("months",),
-    "cancel_autopay": (), "raise_dispute": ("payment_id", "amount", "date_text"), "close_dispute": ("dispute_id", "result"),
+    "cancel_autopay": (), "raise_dispute": ("payment_id", "amount", "date_text"), "close_dispute": ("dispute_id", "who_was_right"),
     "request_document": ("kind",), "send_statement": ("email",), "update_contact": ("phone", "email"),
-    "hand_off": ("reason", "date_text"),
+    "question": (), "hand_off": ("reason", "date_text"),
 }
 _SHAPES = {**FIELDS, "kind": FIELDS["kinds"]["items"], "reason": {"type": "string", "enum": _REASONS}}
 RESPONSE_FORMAT = response_format("plan", {
     "steps": {"type": "array", "items": {"anyOf": [
         fixed({"tool": {"type": "string", "enum": [tool]}, "quote": {"type": "string"},
                **{name: _SHAPES[name] for name in names}}) for tool, names in _FIELDS_OF.items()]}},
-    "last4": LAST4,
+    "asked_by": WHO_ASKS, "last4": LAST4,
 })
 
 
@@ -110,7 +111,8 @@ def to_reading(text: str) -> Reading:
                 requests.append({"intent": "request_document", "quote": step.get("quote"), "kinds": [step.get("kind")]})
         else:
             requests.append({**step, "intent": _INTENT.get(tool)})
-    reading = parse(json.dumps({"requests": requests, "flags": flags, "last4": obj.get("last4")}))
+    reading = parse(json.dumps({"requests": requests, "flags": flags, "last4": obj.get("last4"),
+                                "asked_by": obj.get("asked_by")}), form=True)
     if not obj["steps"]:
         reading.problems.remove("no_request")
         reading.nothing_to_do = True

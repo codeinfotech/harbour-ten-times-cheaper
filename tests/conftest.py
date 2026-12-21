@@ -72,4 +72,4 @@ def desk(monkeypatch):
 
 
 def reading(*requests, last4=None, flags=()):
-    return {"requests": list(requests), "flags": list(flags), "last4": last4}
+    return {"requests": list(requests), "flags": list(flags), "last4": last4, "asked_by": "borrower"}

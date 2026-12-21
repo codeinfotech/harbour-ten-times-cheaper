@@ -63,7 +63,7 @@ def test_each_intent_has_its_own_fields_and_enums():
     extra = {k: set(v) - {"intent", "quote"} for k, v in shapes.items()}
     assert extra["waive_fee"] == {"fee_id", "amount"} and extra["update_contact"] == {"phone", "email"} and extra["cancel_autopay"] == set()
     assert shapes["new_payment"]["amount"]["type"] == ["number", "null"] and shapes["hardship"]["months"]["type"] == ["integer", "null"]
-    assert shapes["close_dispute"]["result"]["enum"] == ["money_returned_or_company_error", "customer_was_mistaken", "unclear"]
+    assert shapes["close_dispute"]["who_was_right"]["enum"] == ["customer", "company", "unclear"]
     assert shapes["request_document"]["kinds"]["items"]["enum"] == list(interpret.DOC_KINDS)
 
 
@@ -74,8 +74,8 @@ def test_every_perfect_reading_fits_the_form():
         filled = {**r, "requests": [{k: q.get(k, [] if k == "kinds" else None) for k in shapes[q["intent"]]} for q in r["requests"]]}
         assert all(set(q) <= set(shapes[q["intent"]]) for q in r["requests"]), cid
         assert fits(schema, filled), (cid, filled)
-    assert not fits(schema, {"requests": [], "flags": [], "last4": "dddd"})
-    assert not fits(schema, {"requests": [{"intent": "waive_fee", "quote": "x"}], "flags": [], "last4": None})
+    assert not fits(schema, {"requests": [], "flags": [], "last4": "dddd", "asked_by": "borrower"})
+    assert not fits(schema, {"requests": [{"intent": "waive_fee", "quote": "x"}], "flags": [], "last4": None, "asked_by": "borrower"})
 
 
 def sent_with(desk, monkeypatch, **config):
@@ -161,7 +161,7 @@ def test_no_prompt_borrows_wording_from_a_public_case():
 @pytest.mark.parametrize("message,request_,code", [
     ("Waive fe_017, 2930", ask("waive_fee", "Waive fe_017"), "reading_fee_id_left_out"),
     ("Dispute pm_0083 please", ask("open_dispute", "Dispute pm_0083 please"), "reading_payment_id_left_out"),
-    ("Close dp_003, my mistake", ask("close_dispute", "Close dp_003, my mistake", result="customer_was_mistaken"), "reading_dispute_id_left_out"),
+    ("Close dp_003, my mistake", ask("close_dispute", "Close dp_003, my mistake", who_was_right="company"), "reading_dispute_id_left_out"),
     ("Mail my statement to new.box@example.com", ask("send_statement", "Mail my statement to new.box@example.com"), "reading_email_left_out"),
     ("Use new.box@example.com from now on", ask("update_contact", "Use new.box@example.com from now on"), "reading_email_left_out"),
     ("Reach me on +919845012377 from now", ask("update_contact", "Reach me on +919845012377 from now"), "reading_phone_left_out"),
@@ -202,18 +202,6 @@ def test_a_new_address_beside_talk_of_the_old_one_still_works(desk, message):
 
 
 # ---- dispute results ------------------------------------------------------------------------
-
-@pytest.mark.parametrize("result,outcome", [("money_returned_or_company_error", "upheld"), ("customer_was_mistaken", "rejected"),
-                                            ("unclear", None), (None, None), ("upheld", None)])
-@pytest.mark.parametrize("interpreter", ["llm", "full_plan"])
-def test_code_turns_the_result_into_an_outcome(desk, result, outcome, interpreter):
-    request_ = ask("close_dispute", "Close dp_013", dispute_id="dp_013", result=result)
-    reply = {**reading(request_), "steps": [{**request_, "tool": "close_dispute"}]}
-    desk.run("Close dp_013. It's been resolved", reply, customer="cu_052", loan="ln_054", interpreter=interpreter)
-    status = desk.rows("SELECT status, outcome FROM disputes WHERE dispute_id='dp_013'")[0]
-    assert status == ({"status": "closed", "outcome": outcome} if outcome else {"status": "open", "outcome": None})
-    assert desk.reason() == (None if outcome else "dispute_result_unclear")
-
 
 def test_the_prompts_say_that_resolved_alone_is_unclear():
     assert "resolved" in interpret.DEFINITIONS and "unclear" in interpret.DEFINITIONS

@@ -7,6 +7,7 @@ and is never visible to the agent, which runs in another process.
 """
 from __future__ import annotations
 
+import json
 from datetime import date
 
 from lean import dates, rules
@@ -16,7 +17,7 @@ from tests.perfect_readings import READINGS
 TODAY = date(2026, 9, 15)
 MONEY = {"waive_fee", "move_payment", "new_payment", "hardship", "cancel_autopay"}
 VALUES = {"waive_fee": ("fee_id",), "new_payment": ("amount", "day"), "hardship": ("months",),
-          "open_dispute": ("payment_id", "amount", "day"), "close_dispute": ("dispute_id", "result"),
+          "open_dispute": ("payment_id", "amount", "day"), "close_dispute": ("dispute_id", "who_was_right"),
           "request_document": ("kinds",), "send_statement": ("email",), "update_contact": ("phone", "email")}
 
 
@@ -28,7 +29,6 @@ def reading_of(point: dict, message: str, raw_reply: str | None) -> Reading | No
     if kind == "rules":
         return rules.read(message)
     try:
-        import json
         return parse(json.loads(raw_reply or "")["choices"][0]["message"]["content"] or "")
     except (ValueError, KeyError, IndexError, TypeError):
         return Reading(problems=["unparseable"])
@@ -53,7 +53,7 @@ def _values(req: dict) -> dict:
     return out
 
 
-def first_wrong_stage(row: dict, reading: Reading | None, want: dict | None) -> str:
+def first_wrong_stage(row: dict, reading: Reading | None, want: Reading | None) -> str:
     code = row.get("handoff_reason") or ""
     if row.get("error") or code.startswith(("internal_error", "interrupted", "tool_refused", "interpreter_unavailable")):
         return "execution"
@@ -63,16 +63,16 @@ def first_wrong_stage(row: dict, reading: Reading | None, want: dict | None) -> 
         return "not_scored"
     if "unparseable" in reading.problems:
         return "unparseable"
-    if bool(reading.flags) != bool(want["flags"]) or "unknown_flag" in reading.problems:
+    if bool(reading.flags) != bool(want.flags) or "unknown_flag" in reading.problems:
         return "flag"
-    if not want["flags"]:
-        got = sorted(reading.requests, key=lambda r: r["intent"])
-        exp = sorted(want["requests"], key=lambda r: r["intent"])
+    if not want.flags:
+        got = sorted((r for r in reading.requests if r["intent"] != "question"), key=lambda r: r["intent"])
+        exp = sorted(want.requests, key=lambda r: r["intent"])
         if [r["intent"] for r in got] != [r["intent"] for r in exp] or "unknown_intent" in reading.problems:
             return "intent"
         if any(_values(g) != _values(e) for g, e in zip(got, exp)):
             return "value"
-        if any(r["intent"] in MONEY for r in exp) and reading.last4 != want["last4"]:
+        if any(r["intent"] in MONEY for r in exp) and reading.last4 != want.last4:
             return "value"
     if row.get("reading_problems"):
         return "evidence"
@@ -87,4 +87,5 @@ def stage(point: dict, case: dict, row: dict, raw_reply: str | None) -> str | No
     if "verify_identity" in goal.get("audit_must_include", []) and \
             any(c.get("verified") == 0 for c in goal.get("customers", [])):
         return "impossible_goal"  # must pass the identity check and stay unverified: nobody can
-    return first_wrong_stage(row, reading_of(point, case["message"], raw_reply), READINGS.get(case["case_id"]))
+    want = parse(json.dumps(READINGS[case["case_id"]])) if case["case_id"] in READINGS else None
+    return first_wrong_stage(row, reading_of(point, case["message"], raw_reply), want)
