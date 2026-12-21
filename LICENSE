@@ -1,0 +1,10 @@
+Copyright (c) 2026 Aryan Chopra. All rights reserved.
+
+Private evaluation licence.
+
+Deployment.inc may clone, run, evaluate and internally discuss this repository for its
+2026-27 hiring season, as described in vendor/LICENSE.upstream.md. No other use, copying,
+publication or redistribution is permitted without written permission.
+
+Third-party material keeps its own licence. Everything under vendor/ is Deployment.inc's
+Harbour reference code (MIT) and case set (CC BY 4.0); see vendor/LICENSE.upstream.md.

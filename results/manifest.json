@@ -1,0 +1,769 @@
+{
+ "claimed": {
+  "cost_per_resolved_case": 0.000652,
+  "success_rate": 0.924067,
+  "deferral_rate": 0.4574,
+  "elective_deferral_rate": 0.088067,
+  "latency_p95_s": 2.097667,
+  "pareto_points": 15,
+  "basis": "mean of three runs of P5 at commit cdec807 on the 180 public cases; not the held-out set"
+ },
+ "seed_note": "seed is null: no random seed is used. Each case starts from Harbour's fixed seed data on a fresh database.",
+ "runs": [
+  {
+   "run_id": "challenge-P5-r1-1221T212910605",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 30,
+   "case_set": "challenge",
+   "input_sha256": "ff80fda9c4340bc64047a8d512fd52817c56f18d005eaed21badbe827b2488d0",
+   "started": "2026-12-21T21:29:10+00:00",
+   "finished": "2026-12-21T21:29:17+00:00",
+   "input_tokens": 44463,
+   "output_tokens": 1725,
+   "cost_usd": 0.011049,
+   "official_total_cost_usd": 0.011049,
+   "synthetic": false,
+   "raw_path": "results/raw/challenge-P5-r1-1221T212910605",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-C7-rules-only-1221T122127",
+   "seed": null,
+   "status": "completed",
+   "model": null,
+   "point": "C7-rules-only",
+   "config": {
+    "id": "C7-rules-only",
+    "agent": "lean",
+    "lean": {
+     "interpreter": "rules"
+    },
+    "changed": "No model: patterns only. Shows what the model buys."
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T12:21:27+00:00",
+   "finished": null,
+   "input_tokens": null,
+   "output_tokens": null,
+   "cost_usd": null,
+   "official_total_cost_usd": 0.0,
+   "synthetic": null,
+   "raw_path": "results/raw/public-C7-rules-only-1221T122127",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P0-r1-1221T212647912",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-4.1-mini-2025-04-14"
+   ],
+   "point": "P0",
+   "config": {
+    "id": "P0",
+    "est_usd_per_case": 0.00422,
+    "label": "shipped agent",
+    "agent": "shipped",
+    "env": {
+     "LLM_MODEL": "gpt-4.1-mini-2025-04-14"
+    },
+    "changed": "The shipped agent on the pinned reference model.",
+    "question": "What is the baseline?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:26:47+00:00",
+   "finished": "2026-12-21T21:29:09+00:00",
+   "input_tokens": 1796085,
+   "output_tokens": 21327,
+   "cost_usd": 0.752557,
+   "official_total_cost_usd": 0.752557,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P0-r1-1221T212647912",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P1-r1-1221T212429051",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-4.1-mini-2025-04-14"
+   ],
+   "point": "P1",
+   "config": {
+    "id": "P1",
+    "est_usd_per_case": 0.00372,
+    "label": "loop, no restarts",
+    "agent": "loop",
+    "env": {
+     "LLM_MODEL": "gpt-4.1-mini-2025-04-14",
+     "LOOP_RESTART": "0"
+    },
+    "changed": "P0 without restarting and re-sending the failed transcript.",
+    "question": "What do restarts cost?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:24:29+00:00",
+   "finished": "2026-12-21T21:26:46+00:00",
+   "input_tokens": 1718838,
+   "output_tokens": 21109,
+   "cost_usd": 0.72131,
+   "official_total_cost_usd": 0.72131,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P1-r1-1221T212429051",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P2-r1-1221T212216989",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-4.1-mini-2025-04-14"
+   ],
+   "point": "P2",
+   "config": {
+    "id": "P2",
+    "est_usd_per_case": 0.00103,
+    "label": "loop, short prompt",
+    "agent": "loop",
+    "env": {
+     "LLM_MODEL": "gpt-4.1-mini-2025-04-14",
+     "LOOP_RESTART": "0",
+     "LOOP_COMPACT": "1"
+    },
+    "changed": "P1 with a condensed policy and tool list.",
+    "question": "What does the policy text cost?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:22:16+00:00",
+   "finished": "2026-12-21T21:24:27+00:00",
+   "input_tokens": 379568,
+   "output_tokens": 18443,
+   "cost_usd": 0.181336,
+   "official_total_cost_usd": 0.181336,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P2-r1-1221T212216989",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P3-r1-1221T211803296",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P3",
+   "config": {
+    "id": "P3",
+    "est_usd_per_case": 0.00056,
+    "label": "loop, short prompt, nano",
+    "agent": "loop",
+    "env": {
+     "LLM_MODEL": "gpt-5.4-nano-2026-03-17",
+     "LOOP_RESTART": "0",
+     "LOOP_COMPACT": "1",
+     "LOOP_EFFORT": "none"
+    },
+    "changed": "P2 on GPT-5.4 nano, reasoning off.",
+    "question": "Is a cheap loop good enough?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:18:03+00:00",
+   "finished": "2026-12-21T21:19:54+00:00",
+   "input_tokens": 383564,
+   "output_tokens": 30664,
+   "cost_usd": 0.115043,
+   "official_total_cost_usd": 0.115043,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P3-r1-1221T211803296",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P4-r1-1221T212116635",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-4.1-mini-2025-04-14"
+   ],
+   "point": "P4",
+   "config": {
+    "id": "P4",
+    "est_usd_per_case": 0.00065,
+    "label": "one call plus code",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-4.1-mini-2025-04-14",
+     "effort": ""
+    },
+    "changed": "One reading call, then policy in code, on the baseline's own model.",
+    "question": "What does the design alone save?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:21:16+00:00",
+   "finished": "2026-12-21T21:22:15+00:00",
+   "input_tokens": 251460,
+   "output_tokens": 9380,
+   "cost_usd": 0.115592,
+   "official_total_cost_usd": 0.115592,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P4-r1-1221T212116635",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P5-r1-1221T192621220",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.0002,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 12,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T19:26:21+00:00",
+   "finished": "2026-12-21T19:26:37+00:00",
+   "input_tokens": 6778,
+   "output_tokens": 577,
+   "cost_usd": 0.002077,
+   "official_total_cost_usd": 0.002077,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T192621220",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T194227323",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.0002,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T19:42:27+00:00",
+   "finished": "2026-12-21T19:43:01+00:00",
+   "input_tokens": 103247,
+   "output_tokens": 7842,
+   "cost_usd": 0.030452,
+   "official_total_cost_usd": 0.030452,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T194227323",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T195554072",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.0004,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 12,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T19:55:54+00:00",
+   "finished": "2026-12-21T19:55:57+00:00",
+   "input_tokens": 14445,
+   "output_tokens": 736,
+   "cost_usd": 0.003809,
+   "official_total_cost_usd": 0.003809,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T195554072",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T195558922",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.0004,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T19:55:58+00:00",
+   "finished": "2026-12-21T19:56:35+00:00",
+   "input_tokens": 221040,
+   "output_tokens": 9909,
+   "cost_usd": 0.056594,
+   "official_total_cost_usd": 0.056594,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T195558922",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T200823510",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.0004,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T20:08:23+00:00",
+   "finished": "2026-12-21T20:08:58+00:00",
+   "input_tokens": 245714,
+   "output_tokens": 9088,
+   "cost_usd": 0.060503,
+   "official_total_cost_usd": 0.060503,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T200823510",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T203604407",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.0004,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T20:36:04+00:00",
+   "finished": "2026-12-21T20:36:39+00:00",
+   "input_tokens": 254164,
+   "output_tokens": 10044,
+   "cost_usd": 0.063388,
+   "official_total_cost_usd": 0.063388,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T203604407",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T205527347",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T20:55:27+00:00",
+   "finished": "2026-12-21T20:56:03+00:00",
+   "input_tokens": 251291,
+   "output_tokens": 10013,
+   "cost_usd": 0.062774,
+   "official_total_cost_usd": 0.062774,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T205527347",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T205604928",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T20:56:04+00:00",
+   "finished": "2026-12-21T20:56:40+00:00",
+   "input_tokens": 251291,
+   "output_tokens": 10260,
+   "cost_usd": 0.063083,
+   "official_total_cost_usd": 0.063083,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T205604928",
+   "frozen_version": false
+  },
+  {
+   "run_id": "public-P5-r1-1221T210632923",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:06:32+00:00",
+   "finished": "2026-12-21T21:07:08+00:00",
+   "input_tokens": 251291,
+   "output_tokens": 10142,
+   "cost_usd": 0.062936,
+   "official_total_cost_usd": 0.062936,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T210632923",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P5-r1-1221T210710177",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:07:10+00:00",
+   "finished": "2026-12-21T21:07:50+00:00",
+   "input_tokens": 251291,
+   "output_tokens": 10194,
+   "cost_usd": 0.063001,
+   "official_total_cost_usd": 0.063001,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T210710177",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P5-r1-1221T210751513",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:07:51+00:00",
+   "finished": "2026-12-21T21:08:27+00:00",
+   "input_tokens": 251291,
+   "output_tokens": 10129,
+   "cost_usd": 0.062919,
+   "official_total_cost_usd": 0.062919,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P5-r1-1221T210751513",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P6-r1-1221T211725407",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-6-luna"
+   ],
+   "point": "P6",
+   "config": {
+    "id": "P6",
+    "est_usd_per_case": 0.00017,
+    "label": "one call plus code, Luna",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-6-luna",
+     "effort": "none"
+    },
+    "changed": "P5 on GPT-6 Luna, reasoning off.",
+    "question": "Production path"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:17:25+00:00",
+   "finished": "2026-12-21T21:18:01+00:00",
+   "input_tokens": 251291,
+   "output_tokens": 9786,
+   "cost_usd": 0.030022,
+   "official_total_cost_usd": 0.030022,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P6-r1-1221T211725407",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P7-r1-1221T212035741",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P7",
+   "config": {
+    "id": "P7",
+    "est_usd_per_case": 0.00053,
+    "label": "second reading on failed checks",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none",
+     "fallback_model": "gpt-5.4-nano-2026-03-17",
+     "fallback_effort": "low"
+    },
+    "changed": "P5 with a second, reasoning call when the first reading fails its checks.",
+    "question": "Does it rescue more than it breaks?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:20:35+00:00",
+   "finished": "2026-12-21T21:21:14+00:00",
+   "input_tokens": 257277,
+   "output_tokens": 10604,
+   "cost_usd": 0.06471,
+   "official_total_cost_usd": 0.06471,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P7-r1-1221T212035741",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P8-r1-1221T211956425",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P8",
+   "config": {
+    "id": "P8",
+    "est_usd_per_case": 0.00042,
+    "label": "one call returns the full plan",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none",
+     "interpreter": "full_plan"
+    },
+    "changed": "P5, but the model sees the account and returns the plan; same guards.",
+    "question": "Strongest rival design"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:19:56+00:00",
+   "finished": "2026-12-21T21:20:32+00:00",
+   "input_tokens": 300397,
+   "output_tokens": 11212,
+   "cost_usd": 0.074094,
+   "official_total_cost_usd": 0.074094,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P8-r1-1221T211956425",
+   "frozen_version": true
+  },
+  {
+   "run_id": "public-P9-r1-1221T211716332",
+   "seed": null,
+   "status": "completed",
+   "model": null,
+   "point": "P9",
+   "config": {
+    "id": "P9",
+    "est_usd_per_case": 0,
+    "label": "rules only",
+    "agent": "lean",
+    "lean": {
+     "interpreter": "rules"
+    },
+    "changed": "P5 with patterns in place of the model.",
+    "question": "What does the model add?"
+   },
+   "cases": 180,
+   "case_set": "public",
+   "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+   "started": "2026-12-21T21:17:16+00:00",
+   "finished": "2026-12-21T21:17:23+00:00",
+   "input_tokens": null,
+   "output_tokens": null,
+   "cost_usd": 0.0,
+   "official_total_cost_usd": 0.0,
+   "synthetic": false,
+   "raw_path": "results/raw/public-P9-r1-1221T211716332",
+   "frozen_version": true
+  },
+  {
+   "run_id": "service-P5-live-1222T031307",
+   "seed": null,
+   "status": "completed",
+   "model": [
+    "gpt-5.4-nano-2026-03-17"
+   ],
+   "point": "P5",
+   "config": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+     "model": "gpt-5.4-nano-2026-03-17",
+     "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+   },
+   "cases": 3,
+   "case_set": "service",
+   "input_sha256": null,
+   "started": null,
+   "finished": "2026-12-21T21:43:14+00:00",
+   "input_tokens": 4478,
+   "output_tokens": 190,
+   "cost_usd": 0.001133,
+   "official_total_cost_usd": 0.001133,
+   "synthetic": false,
+   "raw_path": "results/raw/service-P5-live-1222T031307",
+   "frozen_version": true
+  }
+ ]
+}

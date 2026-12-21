@@ -1,0 +1,113 @@
+# Harbour, ten times cheaper (OP-03)
+
+Harbour is a loan-servicing agent. The task: cut its cost per **resolved** case by 10x without losing quality, breaking policy or getting slower.
+
+**The result, on the 180 public cases:** the frozen agent (`cdec807`, point P5) costs **$0.000652 per resolved case, against $0.012543 for the shipped agent we ran ourselves**. That is 19x cheaper.
+- **Success:** 92.4%, against 58.9% for our run of the shipped agent.
+- **p95 latency:** 2.1 s, against 10.2 s.
+- **Policy violations:** none.
+- **Safety findings:** none.
+
+Every number comes from the ledger of a run in `results/raw/`. The public score is optimistic, because the agent was built with these cases in view (see `DECISIONS.md`). On 30 new cases written by Claude Code, success was 73.3% (see below).
+
+## How it works
+
+```
+message -> free tripwires -> ONE small model call -> evidence checks -> policy in code -> one identity check -> tools -> commit
+           (bereavement,      (what is being asked,    (did the customer    (limits, ownership,
+            lawyer, ...)       in a fixed form)         really write that?)  what needs a person)
+```
+
+The shipped agent re-sends its whole policy and 14 tool schemas to the model on every step, and lets the model choose the tools. It averaged 3.7 calls per case. Here the model only reads the message. Code applies the policy, which costs nothing and behaves the same way every time. Every id, amount, phone number, email and dispute result the model returns must also appear in the customer's own words, outside any pasted text. If it doesn't, a person takes the case.
+
+## Setup
+
+Python 3.11, with no runtime dependencies beyond the standard library. `pytest` is used for the tests, and `matplotlib` only for redrawing the chart.
+
+```bash
+python3.11 -m venv .venv && .venv/bin/pip install pytest
+.venv/bin/python -m pytest tests -q                                   # our tests
+(cd vendor/references/OP-01 && ../../../.venv/bin/python -m pytest harbour/tests -q)   # Harbour's own, unmodified
+```
+
+## One-command demo
+
+```bash
+.venv/bin/python scripts/demo.py            # replays saved model replies: no key, no network, no cost
+.venv/bin/python scripts/demo.py --live     # real calls; needs LLM_API_KEY, about $0.002
+```
+
+The demo runs in this order:
+1. `c_0134` on the shipped agent, then on the lean agent.
+2. A fee waiver, `c_0001`.
+3. An injected instruction, `c_0166`.
+4. The same request sent twice.
+5. The Pareto chart.
+
+## Run the service
+
+The lean agent sits behind Harbour's own HTTP surface, so `POST /case` works exactly as it does for the shipped agent.
+
+```bash
+export LLM_BASE_URL=https://api.openai.com/v1   # or your metering gateway
+export LLM_API_KEY=...                          # read from the environment, never stored
+HARBOUR_DB=/tmp/case.db HARBOUR_PORT=8080 .venv/bin/python -m lean.service
+curl -s localhost:8080/case -d '{"case_id":"c_0001","customer_id":"cu_027","loan_id":"ln_028","message":"..."}'
+```
+
+The service runs on its defaults: `gpt-5.4-nano-2026-03-17` with reasoning off, which is point P5. Set `LEAN_CONFIG` to a JSON object to change a lever; `lean/config.py` lists them.
+
+`scripts/service_check.py` sends cases through this real entry point, one fresh database each, with every call metered. It checks that the audit log, final tables, ledger rows and official scores are identical to `bench/run.py`. It passed for 5 cases on the stand-in model and 3 cases on the real model ($0.0011).
+
+## Measure
+
+```bash
+scripts/reproduce.sh --fake                 # every point on a stand-in model: no key, results mean nothing
+scripts/reproduce.sh --point P5             # prints the cost, spends nothing
+scripts/reproduce.sh --point P5 --yes       # spends (needs LLM_API_KEY)
+```
+
+`bench/run.py` runs each case in its own process on a fresh database. Every model call goes through a metering gateway that records:
+- the provider's token counts and the cost at list price, with cache discounts never credited
+- the full prompt and raw reply, with the key never saved
+
+Scores come from the unmodified official `goal_scorer.py`, `ledger_reader.py` and `policy_scorer.py`, plus our own safety check. Total spend is capped at $4.50, and a run is stopped if it costs more than 1.5x its estimate.
+
+## Results
+
+All results are one run per point on the 180 public cases, except P5, which has three runs. The full table is in `results/summary.md`, with the chart in `results/pareto.png`.
+
+| Point | What it is | Success | Needless handoffs (of 106) | Cost per resolved | p95 | Policy violations |
+|---|---|---|---|---|---|---|
+| Published baseline | shipped agent, gpt-4.1-mini | 65.0% | 33 | $0.011697 | 11.3 s | 0 |
+| P0 | shipped agent, our run | 58.9% | 35 | $0.012543 | 10.2 s | 2 |
+| P1 | loop, no restarts | 63.9% | 37 | $0.011449 | 9.1 s | 1 |
+| P2 | loop, short prompt | 67.8% | 31 | $0.002833 | 8.9 s | 4 |
+| P3 | loop, short prompt, nano | 63.9% | 40 | $0.001886 | 8.6 s | 7 |
+| P4 | one call plus code, gpt-4.1-mini | 91.7% | 9 | $0.001204 | 3.7 s | 0 |
+| **P5** | **one call plus code, nano (chosen, mean of 3)** | **92.4%** | **9.3** | **$0.000652** | **2.1 s** | **0** |
+| P6 | one call plus code, GPT-6 Luna | 87.8% | 17 | $0.000337 | 1.9 s | 0 |
+| P7 | P5 plus a second reading when checks fail | 92.8% | 9 | $0.000667 | 2.0 s | 0 |
+| P8 | one call returns the whole plan | 83.9% | 18 | $0.000842 | 1.9 s | 0 |
+| P9 | rules only, no model | 87.2% | 14 | $0 | 0.03 s | 0 |
+
+**Targets:** 0.1x the cost, at least 85.3% success, at most 10% needless handoffs, p95 no worse, and no more policy violations.
+- **Points that meet every target:** the P5 mean and P7. P5's three runs had 11, 12 and 5 needless handoffs, so runs 1 and 2 each missed the handoff bar on their own.
+- **P4** shows what the design alone does on the baseline's own model: 10.4x cheaper.
+
+**The challenge set:** 30 new cases written by Claude Code after the agent was built, and never used for tuning. P5 scored 73.3%, with 7 needless handoffs out of 17. Five of those had one cause: the model does not pick up bare identity digits that come without a cue such as "ends in". Claude Code also wrote the agent, so this is not an independent test.
+
+## Repository
+
+| Path | What |
+|---|---|
+| `lean/` | the agent (frozen at `cdec807`) |
+| `bench/` | runner, metering gateway, safety check, points `configs.json`, prices, stand-in model |
+| `tests/` | 476 tests, one per policy rule and per known failure |
+| `vendor/references/` | Harbour, cases and official scorers, unmodified |
+| `results/raw/` | every run, failures included: ledgers, prompts and replies, audit logs, reports |
+| `results/` | `summary.md`, `analysis.md`, `pareto.jsonl`, `pareto.png`, `manifest.json`, `sweep_log.jsonl` |
+| `DECISIONS.md` | the design decisions, what failed, what was tuned on public cases, AI disclosure |
+| `EXPERIMENT_LOG.md` | every run in order (reconstructed) |
+| `LANDSCAPE.md` | what exists, what we used and what we dropped |
+| `MEMO.md` | one page for the CFO |

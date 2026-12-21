@@ -42,6 +42,13 @@ Each round below was a response to the public cases that had just failed.
 
 That does not make them independent of the cases. **The dispute words and the acting-for patterns were written after reading the public messages they had to handle.**
 
+## Who did what (disclosure)
+
+- **Claude Code**, Anthropic's coding agent, wrote almost all of the code, tests, scripts and documents in this repository, including this file. It also wrote the 30 challenge cases.
+- **Claude in chat** reviewed the plan, the runs and the prompts, and drafted the instructions given to Claude Code at each step.
+- **Aryan** made the decisions. He chose the design, set the spend limits and stop rules, and decided what to keep, what to drop and when to freeze.
+- **Every result in `results/` comes from a real run.** Nothing was typed in by hand, except the published baseline and the exchange rate. Both are named where they are used.
+
 ## The main design decisions
 
 ### 1. One model call reads, and code decides
@@ -74,4 +81,6 @@ Costs come from the provider's own token counts. A call whose cost is unknown is
 - **Run-to-run variation:** in three runs of the same code, success was 164 to 170, and needless handoffs were 5 to 12, against a limit of 10.6. Only 79 of 169 replies were word for word the same across runs.
 - **`c_0145` is never handed off.** It is one of six public cases that no agent can pass. Autopay is already off, so the code closes it without asking for an identity check.
 - **Side questions such as "what is my balance?" are ignored, not answered.**
+- **Bare identity digits are missed (found on the challenge set).** When a customer gives the last four digits with no cue, as in "... 2953." or "Verification: 1678", the model leaves them out, so a person is asked instead. This caused 5 of the 7 needless handoffs on the 30 challenge cases. It never showed in the public runs, because those messages nearly always say "ends in".
+- **Phone numbers are stored as written (P4 only).** On `c_0114`, gpt-4.1-mini dropped the +91 from a new phone number, and code stored it that way. P5 has not shown this, but code does not normalise numbers.
 - **The new code checks can miss cases.** The acting-for check misses wording it was not written for, such as "the third party who handles my paperwork". That case is still handed off for another reason.
