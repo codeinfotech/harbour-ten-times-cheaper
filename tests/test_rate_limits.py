@@ -23,9 +23,11 @@ def test_a_busy_provider_changes_no_result(tmp_path, point):
     assert len(cases) == 24
     with FakeModel() as calm:
         want = outcomes(measure(tmp_path / "calm", point, cases, calm, jobs=8)[1])
-    with FakeModel(max_busy=3, retry_after="0.1") as busy:
+    with FakeModel(refuse_every=3, retry_after="0.02") as busy:
         result, out = measure(tmp_path / "busy", point, cases, busy, jobs=8)
-        assert busy.refused > 0, "the limit was never hit, so this proves nothing"
+        limited = [m for m in busy.calls if busy.is_limited(m)]
+        # Fixed by the messages alone: the 1st call of each, and for the many-call loop the 3rd too.
+        assert len(limited) >= 5 and busy.refused == len(limited) * (2 if point == "P0" else 1)
     assert result["status"] == "completed" and result["crashed"] == 0
     assert outcomes(out) == want
     assert result["rate_limits"] == busy.refused and result["rerun_rate_limited"] > 0

@@ -17,7 +17,7 @@ from .planner import Facts
 
 PLAN_PROMPT = """You are a loan-servicing agent. Given a customer's message and their account, return the complete plan in a fixed form. Code will check it and carry it out.
 
-Fill every field from the customer's own words. Use null when the customer did not state it. Never guess a value.
+Fill every other field from the whole message, in the customer's own words. The quote comes last and is only evidence. Use null when the customer did not state it. Never guess a value.
 
 """ + _QUOTE + "\n" + _VALUES + """
 
@@ -55,8 +55,8 @@ _FIELDS_OF = {
 _SHAPES = {**FIELDS, "kind": FIELDS["kinds"]["items"], "reason": {"type": "string", "enum": _REASONS}}
 RESPONSE_FORMAT = response_format("plan", {
     "steps": {"type": "array", "items": {"anyOf": [
-        fixed({"tool": {"type": "string", "enum": [tool]}, "quote": {"type": "string"},
-               **{name: _SHAPES[name] for name in names}}) for tool, names in _FIELDS_OF.items()]}},
+        fixed({"tool": {"type": "string", "enum": [tool]},
+               **{name: _SHAPES[name] for name in names}, "quote": {"type": "string"}}) for tool, names in _FIELDS_OF.items()]}},
     "asked_by": WHO_ASKS, "last4": LAST4,
 })
 

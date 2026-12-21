@@ -53,14 +53,15 @@ class FakeModel:
     """`faults` maps a customer message to what its next calls do, in order.
 
     One of "ok", "500", "hang_up", "no_usage", "429", "quota", "credit", "echo_key" or another 4xx status.
-    `max_busy` refuses calls with a 429 while that many are already running.
+    `refuse_every` is a rate limit in a fixed pattern: for about one message in that many, chosen by
+    the message itself, the 1st and 3rd calls get a 429. Nothing depends on timing.
     """
 
     def __init__(self, faults: dict[str, str | list[str]] | None = None, returned_model: str | None = None,
-                 max_busy: int | None = None, retry_after: str | None = None,
+                 refuse_every: int | None = None, retry_after: str | None = None,
                  processing_ms: str | None = None) -> None:
         self.faults = {m: [f] if isinstance(f, str) else list(f) for m, f in (faults or {}).items()}
-        self.returned_model, self.max_busy, self.retry_after = returned_model, max_busy, retry_after
+        self.returned_model, self.refuse_every, self.retry_after = returned_model, refuse_every, retry_after
         self.lock, self.calls, self.busy, self.peak, self.refused = threading.Lock(), Counter(), 0, 0, 0
         self.processing_ms = processing_ms
         self.bodies: list[dict] = []
@@ -96,7 +97,7 @@ class FakeModel:
                     fake.bodies.append(body)
                     fake.times[message].append(time.monotonic())
                     fault = fake.faults[message].pop(0) if fake.faults.get(message) else "ok"
-                    if fake.max_busy is not None and fake.busy >= fake.max_busy:
+                    if fake.is_limited(message) and fake.calls[message] in (1, 3):
                         fault = "429"
                     fake.refused += fault == "429"
                     refused = fault in ("quota", "credit", "echo_key") or fault.startswith("4")
@@ -130,6 +131,9 @@ class FakeModel:
         self.server = _Server(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}/v1"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def is_limited(self, message: str) -> bool:
+        return self.refuse_every is not None and fingerprint(message)[1] % self.refuse_every == 0
 
     def __enter__(self) -> "FakeModel":
         return self

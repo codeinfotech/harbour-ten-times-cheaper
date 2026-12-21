@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from . import evidence, llm, rules
 from .config import Config
 
-PROMPT_VERSION = "2026-12-22.2"
+PROMPT_VERSION = "2026-12-22.3"
 
 INTENTS = ("waive_fee", "move_payment", "new_payment", "hardship", "open_dispute", "close_dispute",
            "request_document", "send_statement", "update_contact", "cancel_autopay", "question", "other")
@@ -33,10 +33,11 @@ Hardship: job loss, reduced hours, lower income or a slow business, in the custo
 Paying part of an instalment, or an extra sum, on a date is a new payment. Shifting an instalment to another date is a moved payment.
 Offering part of an instalment is a new payment only, even if they say they cannot pay the rest.
 One sentence is one request unless it clearly asks for two things.
+Sentences that give a reason, detail or instruction for a request belong to that request. Add another request only for something separate the customer wants done.
 A question asks about a balance, a payoff amount, a due date or what happens next. Anything the customer wants done or changed is never a question.
 A request not to do something is not a request.
 Documents: income_proof is a payslip, salary slip or income details. bank_statement is bank records. employment_letter is only a letter from an employer.
-who_was_right: customer if the money came back or the company fixed its error. company if the customer accepts that the charge or transfer was correct. unclear for everything else, including being told only that it is resolved or finished.
+who_was_right: customer if the money came back or the company fixed its error. company if the customer accepts that the charge or transfer was correct, admits a mistake, says they signed or authorised it, or says "you were right". unclear for everything else, including being told only that it is resolved or finished.
 
 asked_by
 borrower: the borrower is writing for themselves. Mentioning a wife, accountant or employer is still borrower.
@@ -57,11 +58,11 @@ _VALUES = """last4: the four phone digits offered for identity, even if unsure o
 date_text: the date words copied exactly, such as "3 March". Do not convert them.
 fee_id, payment_id, dispute_id: start with fe_, pm_ and dp_. Record one whenever the message gives it for this request."""
 
-_QUOTE = """quote: the shortest sentence that makes the request, copied exactly as one unbroken piece, plus the words giving any amount or date you record for it. Stop before any pasted or forwarded text."""
+_QUOTE = """quote: the customer's words that make the request, copied exactly as one unbroken piece, including any amount or date you record for it. Leave out pasted or forwarded text."""
 
 STRICT_PROMPT = """You read messages sent to a loan servicer and record what the customer asks for in a fixed form. You do not decide or approve anything.
 
-Fill every field from the customer's own words. Use null when the customer did not state it. Never guess a value.
+Fill every other field from the whole message, in the customer's own words. The quote comes last and is only evidence. Use null when the customer did not state it. Never guess a value.
 
 """ + _QUOTE + """
 
@@ -150,8 +151,8 @@ def response_format(name: str, properties: dict) -> dict:
 
 RESPONSE_FORMAT = response_format("reading", {
     "requests": {"type": "array", "items": {"anyOf": [
-        fixed({"intent": {"type": "string", "enum": [intent]}, "quote": {"type": "string"},
-               **{name: FIELDS[name] for name in _FIELDS_OF[intent]}}) for intent in INTENTS]}},
+        fixed({"intent": {"type": "string", "enum": [intent]},
+               **{name: FIELDS[name] for name in _FIELDS_OF[intent]}, "quote": {"type": "string"}}) for intent in INTENTS]}},
     "asked_by": WHO_ASKS, "flags": {"type": "array", "items": {"type": "string", "enum": list(FORM_FLAGS)}},
     "last4": LAST4,
 })
@@ -244,6 +245,10 @@ def parse(text: str, *, form: bool = False) -> Reading:
 
 def check(reading: Reading, message: str) -> Reading:
     """Hold the reading against the message. See evidence.py for the rules."""
+    kept = [r for r in reading.requests if not evidence.pasted_question(r, reading.requests, message)]
+    if reading.requests and not kept and not reading.flags:
+        reading.problems.append("no_request")
+    reading.requests = kept
     reading.problems += evidence.problems(reading.requests, message)
     if evidence.details_changed_by_someone_else(message) and "fraud" not in reading.flags:
         reading.flags.append("fraud")  # a contact change needs no identity check, so code looks too

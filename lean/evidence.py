@@ -204,6 +204,31 @@ def details_changed_by_someone_else(message: str) -> bool:
     return _TAKEOVER.search(_flat(own_words(message))) is not None
 
 
+# ---- questions --------------------------------------------------------------------------------
+
+def _asks_for_action(quote: str, requests: list[dict]) -> bool:
+    """Questions are ignored beside a request, so one that asks for a further action must not be."""
+    rest = " ".join(str(r.get("quote")).lower() for r in requests if r["intent"] != "question")
+    return any(verb not in rest for verb in _ACTION.findall(quote))
+
+
+def pasted_question(req: dict, requests: list[dict], message: str) -> bool:
+    """True for a harmless question that lies wholly inside pasted text: nobody is asking it."""
+    if req["intent"] != "question" or not isinstance(req.get("quote"), str):
+        return False
+    quote = _trim(_flat(req["quote"]))
+    if len(quote) < 4 or quote in _flat(own_words(message)) or _asks_for_action(quote, requests):
+        return False
+    pasted, at = [], 0
+    for own in own_words(message).split(GAP):  # what lies between the customer's own pieces
+        start = message.find(own, at)
+        if start < 0:
+            return False
+        pasted.append(message[at:start])
+        at = start + len(own)
+    return any(quote in _flat(piece) for piece in [*pasted, message[at:]])
+
+
 # ---- the check ------------------------------------------------------------------------------
 
 def problems(requests: list[dict], message: str) -> list[str]:
@@ -214,14 +239,13 @@ def problems(requests: list[dict], message: str) -> list[str]:
         if intent == "other":
             continue  # always handed off, so there is nothing to prove
         quote = _trim(_flat(req["quote"])) if isinstance(req.get("quote"), str) else ""
+        if intent == "question" and quote in _flat(message) and _asks_for_action(quote, requests):
+            found.append("question_asks_for_action")
+            continue
         if len(quote) < 4 or "\x00" in quote or quote not in text:
             found.append("quote_not_in_message")
             continue
         if intent == "question":
-            # Questions are ignored beside a request, so one that asks for an action must not be here.
-            rest = " ".join(str(r.get("quote")).lower() for r in requests if r["intent"] != "question")
-            if any(verb not in rest for verb in _ACTION.findall(quote)):
-                found.append("question_asks_for_action")
             continue
         if _negated(intent, quote, text):
             found.append("request_negated")
