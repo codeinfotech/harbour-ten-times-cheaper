@@ -1,0 +1,29 @@
+{
+  "handoffs": 6,
+  "required": 5,
+  "needless": 1,
+  "automatable_cases": 7,
+  "by_reason": {
+    "policy_third_party": 1,
+    "record_not_on_customer_account": 1,
+    "identity_check_failed": 1,
+    "reading_quote_not_in_message": 1,
+    "identity_not_provided": 1,
+    "policy_legal": 1
+  },
+  "needless_by_reason": {
+    "reading_quote_not_in_message": 1
+  },
+  "needless_with_failed_quote_check": 1,
+  "needless_cases": [
+    {
+      "case_id": "c_0178",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "intent",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    }
+  ]
+}

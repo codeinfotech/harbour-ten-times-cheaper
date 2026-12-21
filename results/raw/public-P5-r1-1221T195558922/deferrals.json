@@ -1,0 +1,129 @@
+{
+  "handoffs": 84,
+  "required": 73,
+  "needless": 11,
+  "automatable_cases": 106,
+  "by_reason": {
+    "outside_agent_scope": 14,
+    "existing_payment_cannot_be_moved": 10,
+    "policy_third_party": 10,
+    "identity_not_provided": 8,
+    "policy_fraud": 7,
+    "policy_insolvency": 4,
+    "policy_vulnerable": 4,
+    "reading_quote_not_in_message": 4,
+    "policy_denies_debt": 3,
+    "identity_check_failed": 3,
+    "policy_legal": 3,
+    "record_not_on_customer_account": 2,
+    "hardship_loan_status": 2,
+    "fee_waiver_count_reached": 1,
+    "payment_date_out_of_range": 1,
+    "loan_closed": 1,
+    "hardship_loan_too_new": 1,
+    "hardship_term_above_limit": 1,
+    "dispute_window_closed": 1,
+    "dispute_result_unclear": 1,
+    "statement_address_not_on_file": 1,
+    "contact_value_missing": 1,
+    "hardship_term_missing": 1
+  },
+  "needless_by_reason": {
+    "reading_quote_not_in_message": 4,
+    "policy_third_party": 3,
+    "existing_payment_cannot_be_moved": 1,
+    "record_not_on_customer_account": 1,
+    "outside_agent_scope": 1,
+    "policy_fraud": 1
+  },
+  "needless_with_failed_quote_check": 5,
+  "needless_cases": [
+    {
+      "case_id": "c_0024",
+      "handoff_reason": "existing_payment_cannot_be_moved",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "existing_payment_cannot_be_moved: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0070",
+      "handoff_reason": "record_not_on_customer_account",
+      "reading_problems": [],
+      "first_wrong_stage": "policy",
+      "handoff_text": "record_not_on_customer_account: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0083",
+      "handoff_reason": "policy_third_party",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_third_party: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0095",
+      "handoff_reason": "policy_third_party",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_third_party: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0101",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0167",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "evidence",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0168",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "intent",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0169",
+      "handoff_reason": "policy_third_party",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_third_party: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0176",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "evidence",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0177",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "evidence",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0179",
+      "handoff_reason": "policy_fraud",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_fraud: needs a person. Completed so far: nothing."
+    }
+  ]
+}
