@@ -92,6 +92,8 @@ class _Case:
                 raise planner.Handoff(f"policy_{reading.flags[0]}")
             if reading.problems:
                 raise planner.Handoff(f"reading_{reading.problems[0]}")
+            if reading.pasted_dropped:
+                self.notes.append("Quoted or pasted text in the message was not acted on.")
             self._carry_out(reading, message, loan_id, cfg)
         except planner.Handoff as exc:
             self.code = exc.code

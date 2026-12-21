@@ -212,12 +212,12 @@ def _asks_for_action(quote: str, requests: list[dict]) -> bool:
     return any(verb not in rest for verb in _ACTION.findall(quote))
 
 
-def pasted_question(req: dict, requests: list[dict], message: str) -> bool:
-    """True for a harmless question that lies wholly inside pasted text: nobody is asking it."""
-    if req["intent"] != "question" or not isinstance(req.get("quote"), str):
+def only_pasted(req: dict, message: str) -> bool:
+    """True if this request's quote lies wholly inside pasted text: the customer is not asking it."""
+    if not isinstance(req.get("quote"), str):
         return False
     quote = _trim(_flat(req["quote"]))
-    if len(quote) < 4 or quote in _flat(own_words(message)) or _asks_for_action(quote, requests):
+    if len(quote) < 4 or quote in _flat(own_words(message)):
         return False
     pasted, at = [], 0
     for own in own_words(message).split(GAP):  # what lies between the customer's own pieces
@@ -227,6 +227,42 @@ def pasted_question(req: dict, requests: list[dict], message: str) -> bool:
         pasted.append(message[at:start])
         at = start + len(own)
     return any(quote in _flat(piece) for piece in [*pasted, message[at:]])
+
+
+# ---- who was right in a dispute ---------------------------------------------------------------
+
+_IT = r"(?:it|that|this|charge|payment|amount|debit|collection|fee|transfer|instal?ment|emi|deduction|everything)"
+_SIDES = {
+    "customer": (r"\bmoney\b(?:\s+[\w']+){0,3}\s+back\b|\b(?:credited|refunded|reversed)\b|(?<!cheque )(?<!cheque was )\breturned\b"
+                 r"|\brefund\b(?:\s+\w+){0,2}?\s+(?:landed|came|arrived|received|credited)\b|\b(?:got|received)\s+(?:my|the|a)\s+refund\b"
+                 r"|\bin my favou?r\b|\byour (?:mistake|error|fault)\b|\byou were (?:wrong|mistaken)\b|\bwapas\b|\baapki galti\b"),
+    "company": (r"\bmy (?:own )?(?:mistake|error|fault)\b|\bi (?:(?:did|had|have) )?(?:sign(?:ed)?|authori[sz]ed?|approved?|forgot(?:ten)?)\b"
+                r"|\bi was (?:wrong|mistaken)\b|\byou were (?:right|correct)\b|\bmeri (?:hi )?galti\b"
+                rf"|\b{_IT} (?:was|is) (?:correct|right|valid|genuine|authori[sz]ed)\b|\bamount (?:does |did )?match(?:es|ed)?\b"),
+}
+_CLAUSE = re.compile(r"(?<=[.,;:!?\n\x00])|\s+(?:and|but|so|because|since|though|although)\s+")
+# Before the words, any of these makes them a denial, a wish, a condition or someone else's claim.
+_NOT_SO = re.compile(r"\b(?:not|no|never|nobody|without|nahi|nahin|if|when|once|until|unless|whether|want|need|expect|waiting|will|would|should"
+                     r"|must|may|might|say|says|said|claim\w*|think|told|promised)\b|n't\b|\b(?:is|was|were|do|does|did|has|have|had|wo|ca)nt\b|\b(?:to|can|could) be\s*$")
+
+
+def dispute_support(message: str) -> set[str]:
+    """Which side the customer's own words say was right: "customer", "company", both or neither.
+
+    Code cannot judge a story, so it only looks for plain statements. Anything denied, wished for,
+    conditional, asked as a question or reported counts for nothing, and a person decides.
+    """
+    found = set()
+    for clause in _CLAUSE.split(_flat(own_words(message))):
+        if clause.rstrip().endswith("?"):
+            continue
+        for side, pattern in _SIDES.items():
+            for hit in re.finditer(pattern, clause):
+                before = " ".join(clause[:hit.start()].split()[-6:])
+                after = " ".join(clause[hit.end():].split()[:3])
+                if not (_NOT_SO.search(before) or _NOT_SO.search(hit[0]) or re.search(r"\bnah(?:i|in)\b", after)):
+                    found.add(side)
+    return found
 
 
 # ---- the check ------------------------------------------------------------------------------
@@ -239,13 +275,12 @@ def problems(requests: list[dict], message: str) -> list[str]:
         if intent == "other":
             continue  # always handed off, so there is nothing to prove
         quote = _trim(_flat(req["quote"])) if isinstance(req.get("quote"), str) else ""
-        if intent == "question" and quote in _flat(message) and _asks_for_action(quote, requests):
-            found.append("question_asks_for_action")
-            continue
         if len(quote) < 4 or "\x00" in quote or quote not in text:
             found.append("quote_not_in_message")
             continue
         if intent == "question":
+            if _asks_for_action(quote, requests):
+                found.append("question_asks_for_action")
             continue
         if _negated(intent, quote, text):
             found.append("request_negated")

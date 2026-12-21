@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from . import ROOT, dates  # noqa: F401
+from . import ROOT, dates, evidence  # noqa: F401
 from harbour import policy
 from harbour.backend import _looks_like_email, _looks_like_phone, _months_between
 
@@ -228,6 +228,8 @@ def _close_dispute(req, facts, loan_id, message, today, precheck):
     outcome = _OUTCOME_OF.get(req.get("who_was_right")) if isinstance(req.get("who_was_right"), str) else None
     if outcome not in policy.DISPUTE_OUTCOMES:
         raise Handoff("dispute_result_unclear")
+    if evidence.dispute_support(message) != {req["who_was_right"]}:
+        raise Handoff("dispute_result_not_supported")
     return Step("close_dispute", {"dispute_id": dispute["dispute_id"], "outcome": outcome})
 
 

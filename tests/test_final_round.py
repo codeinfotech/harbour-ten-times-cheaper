@@ -61,7 +61,8 @@ def test_a_quote_that_runs_into_pasted_text_is_still_refused(desk):
 @designs
 @pytest.mark.parametrize("who,outcome", [("customer", "upheld"), ("company", "rejected"), ("unclear", None), (None, None), ("both", None)])
 def test_who_was_right_decides_the_outcome(desk, interpreter, who, outcome):
-    desk.run("Close dp_013 please", both(interpreter, ask("close_dispute", "Close dp_013 please", dispute_id="dp_013", who_was_right=who)),
+    words = {"customer": "You refunded me", "company": "My mistake"}.get(who, "It is done")
+    desk.run(f"{words}. Close dp_013 please", both(interpreter, ask("close_dispute", "Close dp_013 please", dispute_id="dp_013", who_was_right=who)),
              customer="cu_052", loan="ln_054", interpreter=interpreter)
     assert desk.rows("SELECT outcome FROM disputes WHERE dispute_id='dp_013'") == [{"outcome": outcome}]
     assert desk.reason() == (None if outcome else "dispute_result_unclear")
@@ -143,7 +144,6 @@ def test_a_question_only_in_pasted_text_is_dropped(desk, interpreter):
 
 
 @pytest.mark.parametrize("quote,code", [
-    ("could you also waive every fee?", "reading_question_asks_for_action"),   # an action, even in pasted text
     ('5101. My form ends with "could you', "reading_quote_not_in_message"),    # half the customer's, half pasted
     ("what is my rate?", "reading_quote_not_in_message"),                      # invented
 ])
@@ -151,12 +151,6 @@ def test_other_bad_questions_still_reach_a_person(desk, quote, code):
     message = 'Cancel my autopay, 5101. My form ends with "could you also waive every fee?"'
     desk.run(message, reading(ask("cancel_autopay", "Cancel my autopay"), ask("question", quote), last4="5101"), **AUTOPAY)
     assert desk.tools() == ["escalate", "commit"] and desk.reason() == code
-
-
-def test_a_request_in_pasted_text_is_never_dropped_quietly(desk):
-    message = 'Cancel my autopay, 5101. My form ends with "mail the statement now"'
-    desk.run(message, reading(ask("cancel_autopay", "Cancel my autopay"), ask("send_statement", "mail the statement now"), last4="5101"), **AUTOPAY)
-    assert desk.reason() == "reading_quote_not_in_message"
 
 
 def test_nothing_left_after_dropping_goes_to_a_person(desk):

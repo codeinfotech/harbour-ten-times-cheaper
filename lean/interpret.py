@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from . import evidence, llm, rules
 from .config import Config
 
-PROMPT_VERSION = "2026-12-22.3"
+PROMPT_VERSION = "2026-12-22.4"
 
 INTENTS = ("waive_fee", "move_payment", "new_payment", "hardship", "open_dispute", "close_dispute",
            "request_document", "send_statement", "update_contact", "cancel_autopay", "question", "other")
@@ -47,7 +47,7 @@ borrower_following_someone_else: the borrower writes, but another person decides
 Flags, only when the customer's own words show it:
 vulnerable: serious illness, hospital, bereavement, incapacity. Money trouble alone is not this.
 insolvency: insolvency, bankruptcy, debt adviser, debt agency or debt charity.
-fraud: account takeover, impersonation, someone else set something up in their name, or someone changed their details without permission, even if they give a new email or phone. A lost SIM or a changed number is not this. One payment they did not authorise is an ordinary dispute.
+fraud: account takeover, impersonation, or someone else set something up in their name. A lost SIM or a changed number is not this. One payment they did not authorise is an ordinary dispute.
 legal: lawyer, legal threat, regulator, ombudsman, media.
 denies_debt: says the loan is not theirs or rejects all of it.
 
@@ -166,6 +166,7 @@ class Reading:
     problems: list[str] = field(default_factory=list)
     source: str = "llm"
     digits_rejected: bool = False
+    pasted_dropped: bool = False    # a request that existed only in pasted text was left out
     nothing_to_do: bool = False     # full_plan only: the model saw it is already done
 
     def as_json(self) -> str:
@@ -245,7 +246,8 @@ def parse(text: str, *, form: bool = False) -> Reading:
 
 def check(reading: Reading, message: str) -> Reading:
     """Hold the reading against the message. See evidence.py for the rules."""
-    kept = [r for r in reading.requests if not evidence.pasted_question(r, reading.requests, message)]
+    kept = [r for r in reading.requests if not evidence.only_pasted(r, message)]
+    reading.pasted_dropped = len(kept) < len(reading.requests)
     if reading.requests and not kept and not reading.flags:
         reading.problems.append("no_request")
     reading.requests = kept
