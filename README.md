@@ -112,7 +112,7 @@ The plan starts with a four-week shadow run, where the agent proposes and staff 
 | `lean/` | the agent (frozen at `cdec807`) |
 | `prod/` | production wrappers: the service with a kill switch, and shadow mode |
 | `bench/` | runner, metering gateway, safety check, points `configs.json`, prices, stand-in model |
-| `tests/` | 478 tests, one per policy rule and per known failure |
+| `tests/` | 494 tests, one per policy rule and per known failure |
 | `vendor/references/` | Harbour, cases and official scorers, unmodified |
 | `results/raw/` | every run, failures included: ledgers, prompts and replies, audit logs, reports |
 | `results/` | `summary.md`, `analysis.md`, `pareto.jsonl`, `pareto.png`, `manifest.json`, `sweep_log.jsonl` |
