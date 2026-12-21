@@ -17,6 +17,7 @@ if [[ -n "${PYTHON:-}" ]]; then py="$PYTHON"
 elif [[ -x .venv/bin/python ]]; then py=.venv/bin/python
 elif command -v python3.11 >/dev/null; then py=python3.11
 else py=python3; fi
+[[ "$py" == */* ]] && py="$PWD/${py#./}"   # absolute, so it still works after a cd
 "$py" -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "needs Python 3.11 or newer: $py" >&2; exit 1; }
 
 case "${1:-}" in
@@ -25,7 +26,7 @@ case "${1:-}" in
     exec env -u LLM_API_KEY -u LLM_BASE_URL "$py" -m bench.run --fake "$@" ;;
   --tests)
     "$py" -m pytest tests -q
-    (cd vendor/references/OP-01 && "$OLDPWD/$py" -m pytest harbour/tests -q 2>/dev/null || "$py" -m pytest harbour/tests -q) ;;
+    (cd vendor/references/OP-01 && "$py" -m pytest harbour/tests -q) ;;
   --report)
     "$py" scripts/summary.py >/dev/null
     "$py" scripts/package.py
