@@ -23,8 +23,7 @@ import os
 import re
 import threading
 import time
-import urllib.error
-import urllib.request
+import urllib.parse
 from collections import defaultdict
 from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -84,24 +83,46 @@ def refusal(status: int, reply: bytes) -> str | None:
         code, message = (error.get("code"), error.get("type")), error.get("message") or text
     except (ValueError, KeyError, TypeError, AttributeError):
         code, message = (), text
-    if status == 429 and "insufficient_quota" not in code:
+    if status == 429 and not {"insufficient_quota", "credit_balance_exhausted"} & set(map(str, code)):
         return None
     return f"the provider refused with HTTP {status}: {str(message)[:300]}"
 
 
-def post(upstream: str, api_key: str, body: bytes) -> tuple[int, bytes, float | None]:
-    """Status, reply with any key removed, and the wait the provider asked for."""
-    headers = {"Content-Type": "application/json"}
+def post(upstream: str, api_key: str, body: bytes) -> tuple[int, bytes, float | None, dict]:
+    """Status, reply with any key removed, the wait the provider asked for, and where the time went.
+
+    `first_byte_ms` runs from the request being sent to the first byte back. Replies are not
+    streamed, so it holds the provider's queue and its generation together. Only one response
+    header is kept, and never a request header.
+    """
+    url = urllib.parse.urlsplit(upstream.rstrip("/") + "/chat/completions")
+    headers = {"Content-Type": "application/json", "User-Agent": "python"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
-    req = urllib.request.Request(upstream.rstrip("/") + "/chat/completions", data=body, headers=headers, method="POST")
+    timing: dict = {"connect_ms": None, "first_byte_ms": None, "openai_processing_ms": None}
+    kind = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
+    conn = kind(url.netloc, timeout=UPSTREAM_TIMEOUT_S)
+    since = lambda start: round((time.perf_counter() - start) * 1000, 1)  # noqa: E731
     try:
-        with urllib.request.urlopen(req, timeout=UPSTREAM_TIMEOUT_S) as resp:
-            return resp.status, resp.read(), None
-    except urllib.error.HTTPError as exc:
-        return exc.code, redact(exc.read(), api_key), wait_asked(exc.headers)
+        start = time.perf_counter()
+        conn.connect()  # name lookup, TCP and TLS
+        timing["connect_ms"] = since(start)
+        conn.request("POST", url.path, body=body, headers=headers)
+        start = time.perf_counter()
+        resp = conn.getresponse()
+        timing["first_byte_ms"] = since(start)
+        try:
+            timing["openai_processing_ms"] = float(resp.headers["openai-processing-ms"])
+        except (TypeError, ValueError):
+            pass
+        reply = resp.read()
+        if resp.status == 200:
+            return 200, reply, None, timing
+        return resp.status, redact(reply, api_key), wait_asked(resp.headers), timing
     except (OSError, http.client.HTTPException) as exc:  # refused, reset or timed out: the provider may still have charged
-        return 504, json.dumps({"error": f"gateway: {type(exc).__name__}: {exc}"}).encode(), None
+        return 504, json.dumps({"error": f"gateway: {type(exc).__name__}: {exc}"}).encode(), None, timing
+    finally:
+        conn.close()
 
 
 def meter(status: int, reply: bytes, prices: dict) -> dict:
@@ -181,14 +202,15 @@ class Gateway:
             self.open_calls[key] += 1
         started = time.perf_counter()
         status, reply, wait = 504, b'{"error":"gateway: internal error"}', None
+        timing: dict = {}
         try:
-            status, reply, wait = post(self.upstream, self.api_key, body)
+            status, reply, wait, timing = post(self.upstream, self.api_key, body)
             return ABANDONED if 400 <= status < 500 else (status, reply)
         finally:
             request, text = json.loads(body), reply.decode("utf-8", "replace")
             row = {"case_id": case_id, "attempt": int(attempt), "stage": stage,
                    "requested_model": request.get("model"), "status": status, **meter(status, reply, self.prices),
-                   "wall_ms": round((time.perf_counter() - started) * 1000),
+                   "wall_ms": round((time.perf_counter() - started) * 1000), **timing,
                    "segment_chars": segment_chars(request.get("messages") or [])}
             with self.changed:
                 if final := refusal(status, reply):

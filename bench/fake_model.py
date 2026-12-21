@@ -52,15 +52,17 @@ def answer(messages: list[dict]) -> str:
 class FakeModel:
     """`faults` maps a customer message to what its next calls do, in order.
 
-    One of "ok", "500", "hang_up", "no_usage", "429", "quota", "echo_key" or another 4xx status.
+    One of "ok", "500", "hang_up", "no_usage", "429", "quota", "credit", "echo_key" or another 4xx status.
     `max_busy` refuses calls with a 429 while that many are already running.
     """
 
     def __init__(self, faults: dict[str, str | list[str]] | None = None, returned_model: str | None = None,
-                 max_busy: int | None = None, retry_after: str | None = None) -> None:
+                 max_busy: int | None = None, retry_after: str | None = None,
+                 processing_ms: str | None = None) -> None:
         self.faults = {m: [f] if isinstance(f, str) else list(f) for m, f in (faults or {}).items()}
         self.returned_model, self.max_busy, self.retry_after = returned_model, max_busy, retry_after
         self.lock, self.calls, self.busy, self.peak, self.refused = threading.Lock(), Counter(), 0, 0, 0
+        self.processing_ms = processing_ms
         self.times: dict[str, list[float]] = defaultdict(list)
         fake = self
 
@@ -71,12 +73,12 @@ class FakeModel:
                 pass
 
             def refuse(self, fault: str) -> None:
-                status = {"quota": 429, "echo_key": 401}.get(fault) or int(fault)
+                status = {"quota": 429, "credit": 429, "echo_key": 401}.get(fault) or int(fault)
                 message = f"provider says {fault}"
                 if fault == "echo_key":
                     message = f"Incorrect API key provided: {self.headers['Authorization'].split()[-1]}"
                 data = json.dumps({"error": {"message": message, "code": {
-                    "quota": "insufficient_quota", "429": "rate_limit_exceeded"}.get(fault)}}).encode()
+                    "quota": "insufficient_quota", "credit": "credit_balance_exhausted", "429": "rate_limit_exceeded"}.get(fault)}}).encode()
                 self.send_response(status)
                 if fault == "429" and fake.retry_after is not None:
                     self.send_header("Retry-After", fake.retry_after)
@@ -95,7 +97,7 @@ class FakeModel:
                     if fake.max_busy is not None and fake.busy >= fake.max_busy:
                         fault = "429"
                     fake.refused += fault == "429"
-                    refused = fault in ("quota", "echo_key") or fault.startswith("4")
+                    refused = fault in ("quota", "credit", "echo_key") or fault.startswith("4")
                     fake.busy += not refused
                     fake.peak = max(fake.peak, fake.busy)
                 if refused:
@@ -116,6 +118,9 @@ class FakeModel:
                     del reply["usage"]
                 data = json.dumps(reply).encode()
                 self.send_response(500 if fault == "500" else 200)
+                if fake.processing_ms is not None:
+                    self.send_header("openai-processing-ms", fake.processing_ms)
+                self.send_header("x-other", "not-for-saving")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)

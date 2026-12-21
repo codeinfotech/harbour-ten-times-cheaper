@@ -65,7 +65,7 @@ def test_an_unreasonable_wait_stops_the_run(tmp_path):
 
 
 @pytest.mark.parametrize("point", ["P0", "P5"])
-@pytest.mark.parametrize("fault", ["quota", "401", "403", "400", "404"])
+@pytest.mark.parametrize("fault", ["quota", "credit", "401", "403", "400", "404"])
 def test_a_refusal_that_waiting_cannot_fix_stops_the_run_at_once(tmp_path, point, fault):
     with FakeModel(faults={CASES[0]["message"]: [fault] * 99}) as fake:
         result, out = measure(tmp_path, point, CASES, fake, jobs=4)

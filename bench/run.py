@@ -303,7 +303,7 @@ def preflight(points: list[dict], upstream: tuple[str, str], prices: dict) -> li
         payload = {"model": model, "messages": [{"role": "user", "content": "Say ok."}], "max_completion_tokens": 64,
                    **({"reasoning_effort": effort} if effort else {})}
         for tries in range(1, MAX_RATE_LIMIT_RERUNS + 2):
-            status, reply, asked = post(*upstream, json.dumps(payload).encode())
+            status, reply, asked, _ = post(*upstream, json.dumps(payload).encode())
             if status != 429 or refusal(status, reply) or tries > MAX_RATE_LIMIT_RERUNS:
                 break
             time.sleep(wait_for(asked, tries))
