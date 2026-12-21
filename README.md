@@ -1,5 +1,7 @@
 # Harbour, ten times cheaper (OP-03)
 
+**Start here: [WRITEUP.md](WRITEUP.md)**, the one-page summary of the problem, approach, result, trade-offs and limits.
+
 Harbour is a loan-servicing agent. The task: cut its cost per **resolved** case by 10x without losing quality, breaking policy or getting slower.
 
 **The result, on the 180 public cases:** the frozen agent (`cdec807`, point P5) costs **$0.000652 per resolved case, against $0.012543 for the shipped agent we ran ourselves**. That is 19x cheaper.
@@ -97,6 +99,10 @@ All results are one run per point on the 180 public cases, except P5, which has 
 
 **The challenge set:** 30 new cases written by Claude Code after the agent was built, and never used for tuning. P5 scored 73.3%, with 7 needless handoffs out of 17. Five of those had one cause: the model does not pick up bare identity digits that come without a cue such as "ends in". Claude Code also wrote the agent, so this is not an independent test.
 
+## Taking it to production
+
+The plan starts with a four-week shadow run, where the agent proposes and staff approve. Then families are switched on one at a time: statements and documents first, then contact changes, then money actions last, each behind gates. The plan also covers the safety already built, monitoring with alert thresholds, a kill switch (still to build), model changes before nano shuts down on 1 April 2027, data handling and the first fixes. See [PRODUCTION.md](PRODUCTION.md).
+
 ## Repository
 
 | Path | What |
@@ -111,3 +117,5 @@ All results are one run per point on the 180 public cases, except P5, which has 
 | `EXPERIMENT_LOG.md` | every run in order (reconstructed) |
 | `LANDSCAPE.md` | what exists, what we used and what we dropped |
 | `MEMO.md` | one page for the CFO |
+| `WRITEUP.md` | one-page summary |
+| `PRODUCTION.md` | rollout, monitoring and operations |
