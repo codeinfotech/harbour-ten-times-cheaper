@@ -254,6 +254,8 @@ def check(reading: Reading, message: str) -> Reading:
     reading.problems += evidence.problems(reading.requests, message)
     if evidence.details_changed_by_someone_else(message) and "fraud" not in reading.flags:
         reading.flags.append("fraud")  # a contact change needs no identity check, so code looks too
+    if evidence.acting_for_customer(message) and "third_party" not in reading.flags:
+        reading.flags.append("third_party")  # whatever the model said about who is asking
     if reading.last4 and not evidence.offered_digits(reading.last4, message):
         reading.last4 = None  # treated as "no digits given", never sent to the identity check
         reading.digits_rejected = True

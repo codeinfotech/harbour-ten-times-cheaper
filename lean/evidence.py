@@ -204,6 +204,29 @@ def details_changed_by_someone_else(message: str) -> bool:
     return _TAKEOVER.search(_flat(own_words(message))) is not None
 
 
+# ---- someone else acting for the customer ----------------------------------------------------
+
+_KIN = (r"son|daughter|husband|wife|spouse|partner|father|mother|dad|mum|mom|parents?|brother|sister|uncle|aunt|nephew|niece"
+        r"|cousin|friend|relative|carer|caregiver|guardian|accountant|agent|representative|family|children|kids?")
+_SOMEONE = rf"(?:(?:my|our|her|his|their) (?:own )?(?:{_KIN})|a (?:{_KIN})(?: of mine)?|someone|somebody|another person|he|she)"
+_ACTS = (r"(?:handl|manag|look|tak|deal|run|decid|act|operat|control)(?:e|es|s|ing|ed)?"
+         r"(?:\s+(?:after|care of|with|on|for))?")
+_AFFAIRS = r"(?:my|our|the|this|her|his) (?:\w+ ){0,2}?(?:paperwork|finances?|money|account|loan|affairs|payments?|emi|bills?|stuff|banking)\b|me\b|my behalf\b"
+_ACTING_FOR = re.compile("|".join((
+    rf"\b{_SOMEONE}\b(?: (?:is|are|has|have|been|now|will|also|usually|always|already|mostly))* {_ACTS}\b(?: [\w']+){{0,5}}? (?:{_AFFAIRS})",
+    rf"\b{_SOMEONE}\b(?: \w+){{0,2}} needs? (?:access|the login|the password|to log ?in) (?:to|for|of)? ?(?:my|our|the|this|her|his) (?:account|loan)",
+    r"\bon behalf of\b|\bon (?:her|his|their|(?:(?:my|our|her|his|their) )?[a-z]+'s) behalf\b",
+    r"\bpower of attorney\b|\bpoa\b|\blegal guardian\b",
+    rf"\b(?:i am|i'm|this is) (?:[a-z]+'s|her|his) (?:{_KIN})\b",
+    r"\b(?:mera|meri|hamara) (?:beta|beti|pati|patni|bhai|behen|bhabhi|papa|mummy)\b[^.!?]{0,30}\b(?:sambhal\w*|handle|manage|dekhta|dekhti)\b",
+)))
+
+
+def acting_for_customer(message: str) -> bool:
+    """True if the customer's own words say another person handles, decides or acts for them."""
+    return _ACTING_FOR.search(_flat(own_words(message))) is not None
+
+
 # ---- questions --------------------------------------------------------------------------------
 
 def _asks_for_action(quote: str, requests: list[dict]) -> bool:
