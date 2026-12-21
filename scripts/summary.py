@@ -51,7 +51,7 @@ def meets(r: dict) -> dict:
 
 
 def main() -> None:
-    runs = [load(f) for f in sorted(RAW.glob("*-P*-*")) if (f / "meta.json").exists() and stamp(f) >= FROZEN_AT]
+    runs = [load(f) for f in sorted([*RAW.glob("public-P*-*"), *RAW.glob("challenge-P*-*")]) if (f / "meta.json").exists() and stamp(f) >= FROZEN_AT]
     public = [r for r in runs if r["folder"].startswith("public-") and r["cases"] == 180]
     challenge = [r for r in runs if r["folder"].startswith("challenge-")]
     done = [r for r in public if r["status"] == "completed"]
