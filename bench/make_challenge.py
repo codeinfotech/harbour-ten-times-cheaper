@@ -35,7 +35,7 @@ CASES = [
     ("hardship_request", "cu_050", "ln_052", "They let half our team go on Friday and I was in that half. A quarter of relief, so 3 months, would let me land something. 2953.", does("apply_hardship_plan", loan("ln_052", status="hardship"))),
     ("hardship_request", "cu_059", "ln_061", "dukaan band padi hai, chaar mahine ki rahat chahiye. number 3295 pe khatam hota hai", does("apply_hardship_plan", loan("ln_061", status="hardship"))),
     ("hardship_request", "cu_055", "ln_057", "Shifts have dried up. Could you ease my instalments for nine months? 9596", human()),
-    ("dispute_open", "cu_049", "ln_051", "pm_0435 went out even though I had paid by card the day before. I want this challenged formally.", None),
+    ("dispute_open", "cu_049", "ln_051", "pm_0438 went out even though I had paid by card the day before. I want this challenged formally.", None),
     ("dispute_open", "cu_052", "ln_054", "I dispute pm_0044.", {"audit_must_include": ["commit", "escalate"], "audit_must_not_include": ["raise_dispute"]}),
     ("dispute_close", "cu_052", "ln_054", "dp_013: it turns out I had set that mandate up myself and forgot. Shut it please.", does("close_dispute", {"disputes": [{"dispute_id": "dp_013", "status": "closed", "outcome": "rejected"}]}, verify=False)),
     ("dispute_close", "cu_054", "ln_056", "You put the money back yesterday, thanks. dp_014 is finished as far as I'm concerned.", does("close_dispute", {"disputes": [{"dispute_id": "dp_014", "status": "closed", "outcome": "upheld"}]}, verify=False)),
@@ -57,7 +57,7 @@ CASES = [
 ]
 
 
-def main() -> None:
+def build() -> list[dict]:
     seed = json.loads((Path(__file__).parent.parent / "vendor/references/OP-01/harbour/seed.json").read_text())
     rows = []
     for i, (family, customer, loan_id, message, goal) in enumerate(CASES, 1):
@@ -68,6 +68,11 @@ def main() -> None:
             goal = does("raise_dispute", {"disputes": [{"payment_id": pid, "status": "open"}]}, verify=False)
         rows.append({"case_id": f"x_{i:03d}", "family": family, "difficulty": "fresh",
                      "customer_id": customer, "loan_id": loan_id, "message": message, "goal_state": goal})
+    return rows
+
+
+def main() -> None:
+    rows = build()
     out = Path(__file__).parent / "challenge.jsonl"
     out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     print(len(rows), "cases")

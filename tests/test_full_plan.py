@@ -52,3 +52,31 @@ def test_the_model_is_never_shown_the_phone_number(desk, monkeypatch):
     desk.run("Please waive fe_017", plan(), **WHO)
     phone = desk.rows("SELECT phone FROM customers WHERE customer_id='cu_027'")[0]["phone"]
     assert phone not in seen[0] and phone[-4:] not in seen[0] and "fe_017" in seen[0]
+
+
+@pytest.mark.parametrize("bad_step", [
+    {"tool": "waive_fee", "args": ["fe_017"]}, {"tool": "waive_fee", "args": "fe_017"},
+    {"tool": ["waive_fee"], "fee_id": "fe_017"}, {"tool": {"name": "waive_fee"}}, "waive_fee", None, ["waive_fee"],
+])
+def test_a_malformed_step_makes_the_whole_plan_unparseable(desk, bad_step):
+    from lean.fullplan import to_reading
+    good = step("waive_fee", fee_id="fe_017")
+    assert to_reading(json.dumps(plan(good, bad_step))).problems == ["unparseable"]
+    desk.run(MESSAGE, plan(good, bad_step), **WHO)
+    assert desk.tools() == ["escalate", "commit"] and desk.reason() == "reading_unparseable"
+
+
+@pytest.mark.parametrize("junk", [[], {}, 7, True, ["fe_017"], {"a": 1}, "x" * 500])
+@pytest.mark.parametrize("interpreter", ["llm", "full_plan"])
+def test_junk_values_never_crash_either_design(desk, junk, interpreter):
+    names = ("fee_id", "payment_id", "dispute_id", "amount", "date_text", "months", "outcome", "kinds", "kind", "email", "phone", "quote")
+    pairs = {"waive_fee": "waive_fee", "new_payment": "schedule_payment", "hardship": "apply_hardship_plan", "open_dispute": "raise_dispute",
+             "close_dispute": "close_dispute", "request_document": "request_document", "send_statement": "send_statement", "update_contact": "update_contact"}
+    n = 0
+    for intent, tool in pairs.items():
+        for name in names:
+            n += 1
+            body = {"quote": "Please waive fe_017", name: junk}
+            reply = plan({"tool": tool, **body}) if interpreter == "full_plan" else {"requests": [{"intent": intent, **body}], "flags": [], "last4": "2930"}
+            desk.run(MESSAGE, reply, case_id=f"j_{n}", customer="cu_027", loan="ln_028", interpreter=interpreter)
+            assert not (desk.reason(f"j_{n}") or "").startswith("internal_error"), (intent, name, junk)

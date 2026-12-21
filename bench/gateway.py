@@ -10,6 +10,10 @@ apart. Two files are written as calls happen:
 
 A call whose cost cannot be known (timeout, dropped connection, 5xx, no usage) is recorded as
 null, never as zero. The runner then discards that attempt and runs the case again.
+
+A rate limit (429) also spoils the attempt: nothing more is forwarded for it, and the runner waits
+and starts the case afresh. Any other refusal (quota, 401, 403, other 4xx) stops the whole run,
+because waiting cannot fix it and scoring it would blame the agent for the provider's answer.
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import defaultdict
+from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -44,18 +49,59 @@ def segment_chars(messages: list[dict]) -> dict[str, int]:
     return dict(out)
 
 
-def post(upstream: str, api_key: str, body: bytes) -> tuple[int, bytes]:
+ABANDONED = 400, b'{"error":"gateway: this attempt is being discarded"}'  # a status no client retries
+
+
+def redact(reply: bytes, api_key: str) -> bytes:
+    """Providers quote part of a bad key back in their error. Keep it out of files and output."""
+    if api_key:
+        reply = reply.replace(api_key.encode(), b"[key]")
+    return re.sub(rb"\bsk-[\w*.-]{4,}", b"[key]", reply)
+
+
+def wait_asked(headers) -> float | None:
+    """Seconds from Retry-After, which may be a number or a date. None if absent or unreadable."""
+    try:
+        if headers.get("retry-after-ms"):
+            return max(0.0, float(headers["retry-after-ms"]) / 1000)
+        value = headers.get("Retry-After")
+        if value is None:
+            return None
+        if re.fullmatch(r"\s*\d+(\.\d+)?\s*", value):
+            return float(value)
+        return max(0.0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (ValueError, TypeError):
+        return None
+
+
+def refusal(status: int, reply: bytes) -> str | None:
+    """The provider's message if this is a refusal that waiting cannot fix, else None."""
+    if not 400 <= status < 500:
+        return None
+    text = reply.decode("utf-8", "replace")
+    try:
+        error = json.loads(text)["error"]
+        code, message = (error.get("code"), error.get("type")), error.get("message") or text
+    except (ValueError, KeyError, TypeError, AttributeError):
+        code, message = (), text
+    if status == 429 and "insufficient_quota" not in code:
+        return None
+    return f"the provider refused with HTTP {status}: {str(message)[:300]}"
+
+
+def post(upstream: str, api_key: str, body: bytes) -> tuple[int, bytes, float | None]:
+    """Status, reply with any key removed, and the wait the provider asked for."""
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(upstream.rstrip("/") + "/chat/completions", data=body, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=UPSTREAM_TIMEOUT_S) as resp:
-            return resp.status, resp.read()
+            return resp.status, resp.read(), None
     except urllib.error.HTTPError as exc:
-        return exc.code, exc.read()
+        return exc.code, redact(exc.read(), api_key), wait_asked(exc.headers)
     except (OSError, http.client.HTTPException) as exc:  # refused, reset or timed out: the provider may still have charged
-        return 504, json.dumps({"error": f"gateway: {type(exc).__name__}: {exc}"}).encode()
+        return 504, json.dumps({"error": f"gateway: {type(exc).__name__}: {exc}"}).encode(), None
 
 
 def meter(status: int, reply: bytes, prices: dict) -> dict:
@@ -92,6 +138,8 @@ class Gateway:
         self.rows: dict[tuple[str, str], list[dict]] = defaultdict(list)
         self.last_reply: dict[tuple[str, str], str] = {}
         self.open_calls: dict[tuple[str, str], int] = defaultdict(int)
+        self.limited: dict[tuple[str, str], float | None] = {}  # attempt -> wait asked for
+        self.stopped: str | None = None  # first reason to stop; nothing is forwarded after it
         self.spend = 0.0
         self.ledger = (out / "ledger_all.jsonl").open("w", encoding="utf-8")
         self.calls = (out / "calls.jsonl").open("w", encoding="utf-8")
@@ -128,12 +176,14 @@ class Gateway:
     def forward(self, case_id: str, attempt: str, stage: str, body: bytes) -> tuple[int, bytes]:
         key = (case_id, attempt)
         with self.changed:
+            if self.stopped or key in self.limited:
+                return ABANDONED
             self.open_calls[key] += 1
         started = time.perf_counter()
-        status, reply = 504, b'{"error":"gateway: internal error"}'
+        status, reply, wait = 504, b'{"error":"gateway: internal error"}', None
         try:
-            status, reply = post(self.upstream, self.api_key, body)
-            return status, reply
+            status, reply, wait = post(self.upstream, self.api_key, body)
+            return ABANDONED if 400 <= status < 500 else (status, reply)
         finally:
             request, text = json.loads(body), reply.decode("utf-8", "replace")
             row = {"case_id": case_id, "attempt": int(attempt), "stage": stage,
@@ -141,6 +191,10 @@ class Gateway:
                    "wall_ms": round((time.perf_counter() - started) * 1000),
                    "segment_chars": segment_chars(request.get("messages") or [])}
             with self.changed:
+                if final := refusal(status, reply):
+                    self.stopped = self.stopped or final
+                elif status == 429:
+                    self.limited[key] = wait
                 self.rows[key].append(row)
                 row["call"] = len(self.rows[key])
                 self.last_reply[key] = text
@@ -162,6 +216,10 @@ class Gateway:
             if self.open_calls[key]:
                 raise RuntimeError(f"{case_id}: a call never finished, so its cost is unknown")
             return list(self.rows[key])
+
+    def stop(self, reason: str) -> None:
+        with self.changed:
+            self.stopped = self.stopped or reason
 
     def close(self) -> None:
         self.server.shutdown()

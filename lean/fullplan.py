@@ -61,7 +61,10 @@ def account(facts: Facts, loan_id: str | None, today: str) -> str:
 
 
 def to_reading(text: str) -> Reading:
-    """Translate plan steps into requests. Anything unrecognised becomes a problem, as in parse()."""
+    """Translate plan steps into requests. Anything unrecognised becomes a problem, as in parse().
+
+    One malformed step spoils the whole plan: guessing what it meant could drop a handoff.
+    """
     match = re.search(r"\{.*\}", text, re.S)
     try:
         obj = json.loads(match.group(0)) if match else None
@@ -71,9 +74,14 @@ def to_reading(text: str) -> Reading:
         return Reading(problems=["unparseable"])
     requests, flags = [], []
     for step in obj["steps"]:
-        step = dict(step) if isinstance(step, dict) else {}
+        if not isinstance(step, dict) or not isinstance(step.get("tool"), str) \
+                or not isinstance(step.get("args") or {}, dict):
+            return Reading(problems=["unparseable"])
+        step = dict(step)
         step.update(step.pop("args", None) or {})
-        tool, reason = step.pop("tool", None), step.get("reason")
+        tool, reason = step.pop("tool"), step.get("reason")
+        if not isinstance(tool, str):  # args may carry a "tool" of its own
+            return Reading(problems=["unparseable"])
         if tool == "hand_off" and reason in FLAGS:
             flags.append(reason)
         elif tool == "hand_off":

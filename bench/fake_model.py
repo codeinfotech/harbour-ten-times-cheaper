@@ -11,7 +11,7 @@ import random
 import threading
 import time
 import zlib
-from collections import Counter
+from collections import Counter, defaultdict
 from http.server import BaseHTTPRequestHandler
 
 import lean  # noqa: F401
@@ -50,11 +50,18 @@ def answer(messages: list[dict]) -> str:
 
 
 class FakeModel:
-    """`faults` maps a customer message to what its first call does: "500", "hang_up" or "no_usage"."""
+    """`faults` maps a customer message to what its next calls do, in order.
 
-    def __init__(self, faults: dict[str, str] | None = None, returned_model: str | None = None) -> None:
-        self.faults, self.returned_model = dict(faults or {}), returned_model
-        self.lock, self.calls, self.busy, self.peak = threading.Lock(), Counter(), 0, 0
+    One of "ok", "500", "hang_up", "no_usage", "429", "quota", "echo_key" or another 4xx status.
+    `max_busy` refuses calls with a 429 while that many are already running.
+    """
+
+    def __init__(self, faults: dict[str, str | list[str]] | None = None, returned_model: str | None = None,
+                 max_busy: int | None = None, retry_after: str | None = None) -> None:
+        self.faults = {m: [f] if isinstance(f, str) else list(f) for m, f in (faults or {}).items()}
+        self.returned_model, self.max_busy, self.retry_after = returned_model, max_busy, retry_after
+        self.lock, self.calls, self.busy, self.peak, self.refused = threading.Lock(), Counter(), 0, 0, 0
+        self.times: dict[str, list[float]] = defaultdict(list)
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -63,15 +70,37 @@ class FakeModel:
             def log_message(self, *args) -> None:
                 pass
 
+            def refuse(self, fault: str) -> None:
+                status = {"quota": 429, "echo_key": 401}.get(fault) or int(fault)
+                message = f"provider says {fault}"
+                if fault == "echo_key":
+                    message = f"Incorrect API key provided: {self.headers['Authorization'].split()[-1]}"
+                data = json.dumps({"error": {"message": message, "code": {
+                    "quota": "insufficient_quota", "429": "rate_limit_exceeded"}.get(fault)}}).encode()
+                self.send_response(status)
+                if fault == "429" and fake.retry_after is not None:
+                    self.send_header("Retry-After", fake.retry_after)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
             def do_POST(self) -> None:  # noqa: N802
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 messages = body["messages"]
                 message = customer_message(messages) if len(messages) > 1 else ""
                 with fake.lock:
                     fake.calls[message] += 1
-                    fake.busy += 1
+                    fake.times[message].append(time.monotonic())
+                    fault = fake.faults[message].pop(0) if fake.faults.get(message) else "ok"
+                    if fake.max_busy is not None and fake.busy >= fake.max_busy:
+                        fault = "429"
+                    fake.refused += fault == "429"
+                    refused = fault in ("quota", "echo_key") or fault.startswith("4")
+                    fake.busy += not refused
                     fake.peak = max(fake.peak, fake.busy)
-                    fault = fake.faults.pop(message, None)
+                if refused:
+                    self.refuse(fault)
+                    return
                 time.sleep(random.uniform(0.005, 0.04))  # so parallel cases really interleave
                 with fake.lock:
                     fake.busy -= 1

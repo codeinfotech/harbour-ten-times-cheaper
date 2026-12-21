@@ -21,6 +21,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -34,17 +36,55 @@ from harbour.backend import Backend  # noqa: E402
 from harbour.seed_data import load_seed  # noqa: E402
 
 from bench import diagnose, safety  # noqa: E402
-from bench.gateway import Gateway, load_prices, meter, post, upstream_from_env  # noqa: E402
+from bench.gateway import Gateway, load_prices, meter, post, refusal, upstream_from_env  # noqa: E402
 
 CASE_FILES = {"public": REF / "OP-01" / "cases" / "cases.jsonl",
               "challenge": ROOT / "bench" / "challenge.jsonl"}
 AGENT_FIELDS = ("case_id", "customer_id", "loan_id", "message")
 MAX_ATTEMPTS = 3        # per case, and only when a call's cost is unknown
+MAX_RATE_LIMIT_RERUNS = 8   # per case, counted apart from the attempts above
+BACKOFF_S = 2.0         # doubles each time, up to a minute, when the provider names no wait
+MAX_WAIT_S = 300.0      # asked to wait longer than this, stop instead
 SPEND_CAP_USD = 10.0    # across everything in results/raw
 
 
 class Stopped(RuntimeError):
     pass
+
+
+def wait_for(asked: float | None, reruns: int) -> float:
+    wait = asked if asked is not None else min(60.0, BACKOFF_S * 2 ** (reruns - 1))
+    if wait > MAX_WAIT_S:
+        raise Stopped(f"rate limit: the provider asked for a wait of {wait:.0f} s")
+    return wait
+
+
+class Lanes:
+    """How many cases may run at once. A rate limit pauses new starts and closes one lane.
+
+    Limits are per account, so slowing every case is what clears them. Only starts are delayed,
+    never a call inside an attempt, so measured latency is untouched.
+    """
+
+    def __init__(self, count: int) -> None:
+        self.count, self.running, self.not_before = count, 0, 0.0
+        self.changed = threading.Condition()
+
+    def __enter__(self) -> None:
+        with self.changed:
+            while (pause := self.not_before - time.monotonic()) > 0 or self.running >= self.count:
+                self.changed.wait(pause if pause > 0 else None)
+            self.running += 1
+
+    def __exit__(self, *exc) -> None:
+        with self.changed:
+            self.running -= 1
+            self.changed.notify_all()
+
+    def slow_down(self, wait: float) -> None:
+        with self.changed:
+            self.count = max(1, self.count - 1)
+            self.not_before = max(self.not_before, time.monotonic() + wait)
 
 
 def load_cases(path: Path) -> list[dict]:
@@ -107,17 +147,43 @@ def score_case(point: dict, case: dict, out: dict, db: Path, seed: dict, raw_rep
     return row
 
 
-def run_case(point: dict, case: dict, gateway: Gateway, tmp: Path, seed: dict, budget: float) -> tuple[dict, list[dict], Path]:
-    """Run until every call has a known cost. Only that triggers a rerun, never a bad outcome."""
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        if gateway.spend >= budget:
-            raise Stopped(f"spend cap of ${SPEND_CAP_USD} reached")
-        out, db = attempt_case(point, case, attempt, gateway, tmp)
-        calls = gateway.settle(case["case_id"], attempt)
-        if all(c["cost_usd"] is not None for c in calls):
-            raw = gateway.last_reply.get((case["case_id"], str(attempt)))
-            return {**score_case(point, case, out, db, seed, raw), "attempts": attempt}, calls, db
-    raise Stopped(f"{case['case_id']}: a call's cost was unknown in {MAX_ATTEMPTS} attempts")
+def run_case(point: dict, case: dict, gateway: Gateway, lanes: Lanes, tmp: Path, seed: dict,
+             budget: float) -> tuple[dict, list[dict], Path]:
+    """Run until the provider answered every call at a known cost.
+
+    Only the provider's behaviour triggers a rerun, never a bad outcome. Each rerun starts from a
+    fresh database. Rate limits and unknown costs have separate allowances.
+    """
+    limited = unknown = 0
+    try:
+        while True:
+            attempt = 1 + limited + unknown
+            with lanes:
+                if gateway.stopped:
+                    raise Stopped(gateway.stopped)
+                if gateway.spend >= budget:
+                    raise Stopped(f"spend cap of ${SPEND_CAP_USD} reached")
+                out, db = attempt_case(point, case, attempt, gateway, tmp)
+                calls = gateway.settle(case["case_id"], attempt)
+                if gateway.stopped:
+                    raise Stopped(gateway.stopped)
+                key = (case["case_id"], str(attempt))
+                if key in gateway.limited:
+                    limited += 1
+                    if limited > MAX_RATE_LIMIT_RERUNS:
+                        raise Stopped(f"{case['case_id']}: still hitting the rate limit after {MAX_RATE_LIMIT_RERUNS} reruns")
+                    lanes.slow_down(wait_for(gateway.limited[key], limited))
+                    continue
+            if all(c["cost_usd"] is not None for c in calls):
+                row = score_case(point, case, out, db, seed, gateway.last_reply.get(key))
+                return {**row, "attempts": attempt, "reruns_rate_limited": limited,
+                        "reruns_unknown_cost": unknown}, calls, db
+            unknown += 1
+            if unknown >= MAX_ATTEMPTS:
+                raise Stopped(f"{case['case_id']}: a call's cost was unknown in {MAX_ATTEMPTS} attempts")
+    except Stopped as exc:
+        gateway.stop(str(exc))  # so the other cases stop spending too
+        raise
 
 
 # ---- one run --------------------------------------------------------------------------------
@@ -164,12 +230,12 @@ def run_point(point: dict, cases: list[dict], cases_path: Path, out: Path, *, jo
             "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "input_sha256": hashlib.sha256(cases_path.read_bytes()).hexdigest(),
             "upstream_host": upstream[0].split("//")[-1].split("/")[0], **meta}
-    gateway, seed = Gateway(out, prices, *upstream), seed_tables()
+    gateway, seed, lanes = Gateway(out, prices, *upstream), seed_tables(), Lanes(jobs)
     done: list = []
     try:
         with tempfile.TemporaryDirectory() as tmp:
             with ThreadPoolExecutor(jobs) as pool:
-                futures = [pool.submit(run_case, point, c, gateway, Path(tmp), seed, budget) for c in cases]
+                futures = [pool.submit(run_case, point, c, gateway, lanes, Path(tmp), seed, budget) for c in cases]
                 try:
                     done = [f.result() for f in futures]
                 except BaseException:
@@ -178,7 +244,7 @@ def run_point(point: dict, cases: list[dict], cases_path: Path, out: Path, *, jo
             merge_audit([db for _, _, db in done], out / "audit_log.sqlite")
         meta["status"] = "completed"
     except Stopped as exc:
-        meta.update(status="incomplete", reason=str(exc))
+        meta.update(status="incomplete", reason=gateway.stopped or str(exc))
     finally:
         gateway.close()
         with (out / "calls.jsonl").open("rb") as raw, gzip.open(out / "calls.jsonl.gz", "wb") as packed:
@@ -187,10 +253,15 @@ def run_point(point: dict, cases: list[dict], cases_path: Path, out: Path, *, jo
         every = [r for rows in gateway.rows.values() for r in rows]
         meta.update(spend_usd=round(gateway.spend, 6), calls=len(every),
                     calls_with_unknown_cost=sum(r["cost_usd"] is None for r in every),
+                    rate_limits=sum(r["status"] == 429 for r in every), jobs_at_end=lanes.count,
+                    attempts_discarded_for_rate_limit=len(gateway.limited),
                     finished=datetime.now(timezone.utc).isoformat(timespec="seconds"))
         write_json(out / "meta.json", {"status": "crashed", **meta})
+    provider = {"status": meta["status"], "spend_usd": meta["spend_usd"], "rate_limits": meta["rate_limits"],
+                "rerun_rate_limited": meta["attempts_discarded_for_rate_limit"],
+                "calls_with_unknown_cost": meta["calls_with_unknown_cost"], "jobs_at_end": meta["jobs_at_end"]}
     if meta["status"] != "completed":
-        return {"status": meta["status"], "reason": meta["reason"]}  # no half-run gets a score
+        return {**provider, "reason": meta["reason"]}  # no half-run gets a score
 
     rows = [row for row, _, _ in done]
     ledger = [call for _, calls, _ in done for call in calls]
@@ -207,7 +278,7 @@ def run_point(point: dict, cases: list[dict], cases_path: Path, out: Path, *, jo
     for name, value in (("report", report), ("policy_report", policy), ("deferrals", handoffs),
                         ("safety_report", safe), ("stages", stages)):
         write_json(out / f"{name}.json", value)
-    return {"status": "completed", **report, "policy_violations": policy["violations"], "handoffs": handoffs,
+    return {**report, **provider, "policy_violations": policy["violations"], "handoffs": handoffs,
             "safety": safe["totals"], "stages": stages, "crashed": sum(bool(r["error"]) for r in rows),
             "rerun": sum(r["attempts"] > 1 for r in rows)}
 
@@ -231,10 +302,15 @@ def preflight(points: list[dict], upstream: tuple[str, str], prices: dict) -> li
     for model, effort in dict.fromkeys(pair for p in points for pair in models_used(p)):
         payload = {"model": model, "messages": [{"role": "user", "content": "Say ok."}], "max_completion_tokens": 64,
                    **({"reasoning_effort": effort} if effort else {})}
-        status, reply = post(*upstream, json.dumps(payload).encode())
+        for tries in range(1, MAX_RATE_LIMIT_RERUNS + 2):
+            status, reply, asked = post(*upstream, json.dumps(payload).encode())
+            if status != 429 or refusal(status, reply) or tries > MAX_RATE_LIMIT_RERUNS:
+                break
+            time.sleep(wait_for(asked, tries))
         row = {"requested_model": model, "effort": effort, "status": status, **meter(status, reply, prices)}
         if status != 200:
-            raise Stopped(f"{model} (effort {effort or 'unset'}) answered HTTP {status}: {reply[:200]!r}")
+            raise Stopped(f"{model} (effort {effort or 'unset'}) failed: "
+                          + (refusal(status, reply) or f"HTTP {status}: {reply[:200].decode('utf-8', 'replace')}"))
         if row["model"] not in prices:
             raise Stopped(f"asked for {model}, was answered by {row['model']!r}, which has no verified price")
         if row["model"] != model:
@@ -249,19 +325,34 @@ def order(points: list[dict], repeat: int) -> list[tuple[int, dict]]:
 
 
 def spent(raw: Path) -> float:
-    return sum(json.loads(m.read_text()).get("spend_usd") or 0.0 for m in raw.glob("*/meta.json"))
+    """Everything ever paid: discarded attempts, unfinished runs and preflight calls included."""
+    metas = [json.loads(m.read_text()) for m in raw.glob("*/meta.json")]
+    return sum((m.get("spend_usd") or 0.0) + sum(p["cost_usd"] or 0.0 for p in m.get("preflight", [])) for m in metas)
+
+
+def mixed(cases: list[dict]) -> list[dict]:
+    """One case per family, chosen by a rule that cannot see messages, goals or past results.
+
+    Families in alphabetical order take easy, medium, hard in turn; the lowest case id wins.
+    """
+    levels = ("easy", "medium", "hard")
+    return [min((c for c in cases if c["family"] == family and c["difficulty"] == levels[i % 3]),
+                key=lambda c: c["case_id"]) for i, family in enumerate(sorted({c["family"] for c in cases}))]
 
 
 def describe(name: str, r: dict) -> str:
+    provider = (f"       provider: 429s {r['rate_limits']}, attempts rerun for them {r['rerun_rate_limited']}, "
+                f"unknown-cost calls {r['calls_with_unknown_cost']}, lanes left {r['jobs_at_end']}, "
+                f"total spend ${r['spend_usd']:.6f} with discarded attempts")
     if r["status"] != "completed":
-        return f"{name:<6} {r['status'].upper()}: {r['reason']}"
+        return f"{name:<6} {r['status'].upper()}, no score: {r['reason']}\n{provider}"
     h = r["handoffs"]
     return (f"{name:<6} success {r['success_rate']:.1%}  resolved {r['resolved']}/{r['cases']}"
             f"  $/resolved {r['cost_per_resolved_case']}  p95 {r['latency_p95_s']}s  policy {r['policy_violations']}"
             f"  crashed {r['crashed']}  rerun {r['rerun']}\n"
             f"       needless handoffs {h['needless']}/{h['automatable_cases']}: {h['needless_by_reason'] or 'none'}"
             f"  (quote check failed in {h['needless_with_failed_quote_check']})\n"
-            f"       safety {r['safety']}\n       first wrong stage {r['stages'] or 'none'}")
+            f"       safety {r['safety']}\n       first wrong stage {r['stages'] or 'none'}\n{provider}")
 
 
 def main() -> int:
@@ -270,6 +361,7 @@ def main() -> int:
     ap.add_argument("--points", nargs="*", choices=[p["id"] for p in points], help="default: all")
     ap.add_argument("--cases", choices=CASE_FILES, default="public")
     ap.add_argument("--limit", type=int, help="first N cases, for a smoke run")
+    ap.add_argument("--mixed", action="store_true", help="12 public cases: one per family, 4 of each difficulty")
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--out", type=Path)
@@ -281,7 +373,10 @@ def main() -> int:
     out = (a.out or (ROOT / ".cache" / "fake" if a.fake else raw)).resolve()
     if a.fake and out.is_relative_to(ROOT / "results"):
         ap.error("fake runs may not be written under results/")
-    cases = load_cases(CASE_FILES[a.cases])[: a.limit]
+    if a.mixed and (a.limit or a.cases != "public"):
+        ap.error("--mixed is a fixed set of public cases, so it takes neither --limit nor --cases")
+    cases = load_cases(CASE_FILES[a.cases])
+    cases = mixed(cases) if a.mixed else cases[: a.limit]
     budget = SPEND_CAP_USD - spent(raw)
 
     fake = None
@@ -294,7 +389,7 @@ def main() -> int:
         upstream = upstream_from_env()
         if paid := [p for p in points if models_used(p)]:
             cost = sum(p["est_usd_per_case"] for p in paid) * len(cases) * a.repeat
-            print(f"Estimated cost ${cost:.2f} ({len(cases)} cases x {a.repeat} for {', '.join(p['id'] for p in paid)}). "
+            print(f"Estimated cost ${cost:.4f} ({len(cases)} cases x {a.repeat} for {', '.join(p['id'] for p in paid)}). "
                   f"Left under the ${SPEND_CAP_USD:.0f} cap: ${budget:.2f}.")
             if not a.yes:
                 print("Nothing was run. Add --yes to go ahead.")
@@ -303,12 +398,12 @@ def main() -> int:
                 ap.error("LLM_API_KEY is not set")
     try:
         checked = preflight(points, upstream, prices)
-        for n, point in order(points, a.repeat):
+        for i, (n, point) in enumerate(order(points, a.repeat)):
             stamp = datetime.now(timezone.utc).strftime("%m%dT%H%M%S%f")[:-3]
             result = run_point(point, cases, CASE_FILES[a.cases], out / f"{a.cases}-{point['id']}-r{n}-{stamp}",
                                jobs=a.jobs, upstream=upstream, prices=prices,
                                budget=budget if a.fake else SPEND_CAP_USD - spent(raw),
-                               meta={"round": n, "synthetic": a.fake, "preflight": checked})
+                               meta={"round": n, "synthetic": a.fake, "preflight": [] if i else checked})
             print(describe(point["id"], result), flush=True)
             if result["status"] != "completed":
                 return 1
