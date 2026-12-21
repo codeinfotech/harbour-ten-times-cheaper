@@ -57,6 +57,8 @@ HARBOUR_DB=/tmp/case.db HARBOUR_PORT=8080 .venv/bin/python -m lean.service
 curl -s localhost:8080/case -d '{"case_id":"c_0001","customer_id":"cu_027","loan_id":"ln_028","message":"..."}'
 ```
 
+For production, run `python -m prod.service` instead. It is the same service with a kill switch: `HARBOUR_ALL_TO_PERSON=1` sends every case to a person with no model call (see [PRODUCTION.md](PRODUCTION.md)).
+
 The service runs on its defaults: `gpt-5.4-nano-2026-03-17` with reasoning off, which is point P5. Set `LEAN_CONFIG` to a JSON object to change a lever; `lean/config.py` lists them.
 
 `scripts/service_check.py` sends cases through this real entry point, one fresh database each, with every call metered. It checks that the audit log, final tables, ledger rows and official scores are identical to `bench/run.py`. It passed for 5 cases on the stand-in model and 3 cases on the real model ($0.0011).
@@ -101,13 +103,14 @@ All results are one run per point on the 180 public cases, except P5, which has 
 
 ## Taking it to production
 
-The plan starts with a four-week shadow run, where the agent proposes and staff approve. Then families are switched on one at a time: statements and documents first, then contact changes, then money actions last, each behind gates. The plan also covers the safety already built, monitoring with alert thresholds, a kill switch (still to build), model changes before nano shuts down on 1 April 2027, data handling and the first fixes. See [PRODUCTION.md](PRODUCTION.md).
+The plan starts with a four-week shadow run, where the agent proposes and staff approve. Then families are switched on one at a time: statements and documents first, then contact changes, then money actions last, each behind gates. The plan also covers the safety already built, monitoring with alert thresholds, a kill switch (`prod/service.py`), model changes before nano shuts down on 1 April 2027, data handling and the first fixes. See [PRODUCTION.md](PRODUCTION.md).
 
 ## Repository
 
 | Path | What |
 |---|---|
 | `lean/` | the agent (frozen at `cdec807`) |
+| `prod/` | production wrappers: the service with a kill switch, and shadow mode |
 | `bench/` | runner, metering gateway, safety check, points `configs.json`, prices, stand-in model |
 | `tests/` | 478 tests, one per policy rule and per known failure |
 | `vendor/references/` | Harbour, cases and official scorers, unmodified |

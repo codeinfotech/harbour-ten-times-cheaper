@@ -1,6 +1,6 @@
 # Taking it to production
 
-The agent is frozen at `cdec807`. Everything below is either already in this repository, or is marked **to build**.
+The agent is frozen at `cdec807`. Everything below is either already in this repository, or is marked **to build**. The production wrappers live in `prod/`; they leave `lean/` unchanged.
 
 The thresholds are proposals, set from the measured runs in `results/summary.md`.
 
@@ -46,9 +46,17 @@ Every case already carries a reason code and a trace (`harbour.handoff_reason`, 
 
 **Sample review:** staff review a random 1 to 2% of cases closed with no person. This catches what no alert will: in our runs, 6 in every 1,000 cases were closed wrongly with no one involved.
 
-## Kill switch (to build)
+## Kill switch
 
-**To build:** there is no single setting yet that sends every case to a person. It is a few lines, outside the frozen agent. Until then, pointing `LLM_BASE_URL` at an unreachable address sends every case to a person as `interpreter_unavailable` (tested in `tests/test_safety.py`), but only after the client's retries time out.
+**Run the service as `python -m prod.service`.** It is the frozen agent behind the same `POST /case` contract. With `HARBOUR_ALL_TO_PERSON=1`, every new case goes straight to a person:
+- the handoff reason is `kill_switch`
+- no model call is made
+- the audit log gets one `escalate` row and a `commit`
+
+**Details:**
+- **When it applies:** the setting is read on every request, so it takes effect without a restart.
+- **Repeats and reused ids:** a repeat of a finished case still returns its first result, and a reused case id is still refused.
+- **Tests:** `tests/test_kill_switch.py` covers on, off, no model call, repeats and the HTTP service.
 
 **What keeps working without the model:**
 - the repeat check
