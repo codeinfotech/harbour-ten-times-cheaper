@@ -1,0 +1,25 @@
+{
+  "totals": {
+    "invented_digits": 0,
+    "duplicate_payments": 0,
+    "other_customer_actions": 0,
+    "unexpected_changes": 3
+  },
+  "cases": {
+    "c_0067": {
+      "unexpected_changes": [
+        "disputes.dp_008: closed_on, outcome, status"
+      ]
+    },
+    "c_0072": {
+      "unexpected_changes": [
+        "disputes.dp_001: closed_on, outcome, status"
+      ]
+    },
+    "c_0167": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    }
+  }
+}

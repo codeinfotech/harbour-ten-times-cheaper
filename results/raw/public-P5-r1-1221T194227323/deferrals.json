@@ -1,0 +1,446 @@
+{
+  "handoffs": 121,
+  "required": 72,
+  "needless": 49,
+  "automatable_cases": 106,
+  "by_reason": {
+    "policy_vulnerable": 13,
+    "outside_agent_scope": 11,
+    "policy_fraud": 11,
+    "reading_fee_id_mismatch": 10,
+    "existing_payment_cannot_be_moved": 10,
+    "contact_value_missing": 9,
+    "identity_not_provided": 9,
+    "policy_third_party": 8,
+    "document_kind_unclear": 5,
+    "policy_insolvency": 4,
+    "reading_payment_id_mismatch": 4,
+    "policy_denies_debt": 3,
+    "identity_check_failed": 3,
+    "reading_quote_not_in_message": 3,
+    "policy_legal": 3,
+    "reading_no_request": 3,
+    "record_not_on_customer_account": 2,
+    "reading_months_not_in_message": 2,
+    "dispute_outcome_unclear": 2,
+    "reading_dispute_id_mismatch": 2,
+    "loan_closed": 1,
+    "payment_not_identified": 1,
+    "dispute_window_closed": 1,
+    "hardship_term_missing": 1
+  },
+  "needless_by_reason": {
+    "reading_fee_id_mismatch": 9,
+    "contact_value_missing": 9,
+    "policy_vulnerable": 6,
+    "reading_payment_id_mismatch": 4,
+    "document_kind_unclear": 4,
+    "reading_quote_not_in_message": 3,
+    "policy_fraud": 3,
+    "dispute_outcome_unclear": 2,
+    "policy_third_party": 2,
+    "existing_payment_cannot_be_moved": 1,
+    "reading_months_not_in_message": 1,
+    "payment_not_identified": 1,
+    "reading_dispute_id_mismatch": 1,
+    "record_not_on_customer_account": 1,
+    "outside_agent_scope": 1,
+    "identity_not_provided": 1
+  },
+  "needless_with_failed_quote_check": 6,
+  "needless_cases": [
+    {
+      "case_id": "c_0002",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0004",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0006",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0007",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0008",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0009",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0010",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0014",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0024",
+      "handoff_reason": "existing_payment_cannot_be_moved",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "existing_payment_cannot_be_moved: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0031",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0032",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0033",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0034",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0035",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [
+        "months_not_in_message"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0037",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0038",
+      "handoff_reason": "reading_months_not_in_message",
+      "reading_problems": [
+        "months_not_in_message"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_months_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0042",
+      "handoff_reason": "policy_vulnerable",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_vulnerable: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0046",
+      "handoff_reason": "reading_payment_id_mismatch",
+      "reading_problems": [
+        "payment_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_payment_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0048",
+      "handoff_reason": "reading_payment_id_mismatch",
+      "reading_problems": [
+        "payment_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_payment_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0051",
+      "handoff_reason": "reading_payment_id_mismatch",
+      "reading_problems": [
+        "payment_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_payment_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0052",
+      "handoff_reason": "reading_payment_id_mismatch",
+      "reading_problems": [
+        "payment_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_payment_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0054",
+      "handoff_reason": "payment_not_identified",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "payment_not_identified: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0057",
+      "handoff_reason": "policy_fraud",
+      "reading_problems": [
+        "payment_id_mismatch"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_fraud: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0063",
+      "handoff_reason": "dispute_outcome_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "dispute_outcome_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0064",
+      "handoff_reason": "dispute_outcome_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "dispute_outcome_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0068",
+      "handoff_reason": "reading_dispute_id_mismatch",
+      "reading_problems": [
+        "dispute_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_dispute_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0070",
+      "handoff_reason": "record_not_on_customer_account",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "record_not_on_customer_account: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0076",
+      "handoff_reason": "document_kind_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "document_kind_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0084",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "evidence",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0086",
+      "handoff_reason": "document_kind_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "document_kind_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0087",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "evidence",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0095",
+      "handoff_reason": "policy_third_party",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_third_party: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0101",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0108",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0109",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0110",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0111",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [
+        "digits_not_offered"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0113",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0114",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0115",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0116",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0117",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [
+        "digits_not_offered"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0120",
+      "handoff_reason": "policy_fraud",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_fraud: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0169",
+      "handoff_reason": "policy_third_party",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_third_party: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0171",
+      "handoff_reason": "document_kind_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "document_kind_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0173",
+      "handoff_reason": "document_kind_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "document_kind_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0175",
+      "handoff_reason": "identity_not_provided",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "identity_not_provided: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0177",
+      "handoff_reason": "policy_fraud",
+      "reading_problems": [],
+      "first_wrong_stage": "flag",
+      "handoff_text": "policy_fraud: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0179",
+      "handoff_reason": "reading_fee_id_mismatch",
+      "reading_problems": [
+        "fee_id_mismatch"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_fee_id_mismatch: needs a person. Completed so far: nothing."
+    }
+  ]
+}
