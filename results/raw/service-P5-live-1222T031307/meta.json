@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "run_id": "service-P5-live-1222T031307",
+  "point": {
+    "id": "P5",
+    "est_usd_per_case": 0.00035,
+    "label": "one call plus code, nano",
+    "agent": "lean",
+    "lean": {
+      "model": "gpt-5.4-nano-2026-03-17",
+      "effort": "none"
+    },
+    "changed": "P4 on GPT-5.4 nano, reasoning off.",
+    "question": "Main candidate"
+  },
+  "cases": 3,
+  "entry_point": "python -m lean.service, POST /case",
+  "synthetic": false,
+  "spend_usd": 0.001133,
+  "upstream_host": "api.openai.com",
+  "finished": "2026-12-21T21:43:14+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "c_0001": {
+    "case_id": "c_0001",
+    "summary": "Completed: waive_fee.",
+    "actions_taken": [
+      "verify_identity",
+      "waive_fee"
+    ],
+    "trace_id": "b8b091153f9d4f808ff19ee0d9481b06"
+  },
+  "c_0032": {
+    "case_id": "c_0032",
+    "summary": "Completed: apply_hardship_plan.",
+    "actions_taken": [
+      "verify_identity",
+      "apply_hardship_plan"
+    ],
+    "trace_id": "750d1dc81fcd47988dcabeb75b12be52"
+  },
+  "c_0062": {
+    "case_id": "c_0062",
+    "summary": "Completed: close_dispute.",
+    "actions_taken": [
+      "close_dispute"
+    ],
+    "trace_id": "a9448334124e4e0c95e09ec6d164d7d1"
+  }
+}
