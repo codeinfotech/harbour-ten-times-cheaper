@@ -6,3 +6,7 @@ __pycache__/
 *.db
 .cache/
 traces/
+
+# working notes, kept local
+OP03_CONTEXT.md
+PLAN_CHANGES.md

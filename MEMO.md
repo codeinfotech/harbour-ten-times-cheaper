@@ -12,6 +12,8 @@
 | Cases the agent got right | 59% | **92%** |
 | Slowest 5% of cases take | 10.2 s | **2.1 s** |
 
+**Staff time, per 1,000 cases:** a person handles 517 before and 457 after, and 333 before and 537 after are resolved with no person. The rest, 150 before and 6 after, were closed wrongly with no person involved. (Measured: P0 against the mean of three P5 runs. 411 of every 1,000 must go to a person by policy.)
+
 **The new agent is 19x cheaper per resolved case, and it also gets more cases right.** Most of the saving comes from how the work is split. One cheap model call reads the customer's message, and ordinary code applies the lending policy, where the old agent paid the model to re-read the policy about 4 times per case. That change alone, on the old model, cut the cost 10x. A cheaper model provides the rest.
 
 The figures come from 180 test cases we were given, measured at list price. Rupees are at ₹92.37 to the dollar, the RBI rate on 18 December. The model bill is now small next to the cost of staff time on the cases handed to them. We do not know Harbour's cost per handled case, so it is not included here.
