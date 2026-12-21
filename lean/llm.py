@@ -18,11 +18,14 @@ from harbour import tracing
 LLMError = shipped.LLMError
 
 
-def complete(messages: list[dict], *, model: str, effort: str, max_tokens: int, stage: str) -> dict:
+def complete(messages: list[dict], *, model: str, effort: str, max_tokens: int, stage: str,
+             response_format: dict | None = None) -> dict:
     base = os.environ.get("LLM_BASE_URL", shipped.DEFAULT_BASE_URL).rstrip("/")
     payload = {"model": model, "messages": messages, "max_completion_tokens": max_tokens}
     if effort:
         payload["reasoning_effort"] = effort
+    if response_format:
+        payload["response_format"] = response_format
     headers = {"Content-Type": "application/json", "X-Harbour-Stage": stage}
     if os.environ.get("LLM_API_KEY"):
         headers["Authorization"] = f"Bearer {os.environ['LLM_API_KEY']}"
@@ -42,7 +45,10 @@ def complete(messages: list[dict], *, model: str, effort: str, max_tokens: int, 
                 req = urllib.request.Request(f"{base}/chat/completions", data=body,
                                              headers=headers, method="POST")
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
-                    result = shipped._normalise(json.loads(resp.read().decode()), model)
+                    raw = json.loads(resp.read().decode())
+                result = shipped._normalise(raw, model)
+                # The shipped client drops this field, and a refusal must not look like an empty reply.
+                result["refusal"] = ((raw.get("choices") or [{}])[0].get("message") or {}).get("refusal")
                 break
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")[:300]

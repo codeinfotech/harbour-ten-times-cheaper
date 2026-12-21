@@ -69,7 +69,7 @@ def test_a_malformed_step_makes_the_whole_plan_unparseable(desk, bad_step):
 @pytest.mark.parametrize("junk", [[], {}, 7, True, ["fe_017"], {"a": 1}, "x" * 500])
 @pytest.mark.parametrize("interpreter", ["llm", "full_plan"])
 def test_junk_values_never_crash_either_design(desk, junk, interpreter):
-    names = ("fee_id", "payment_id", "dispute_id", "amount", "date_text", "months", "outcome", "kinds", "kind", "email", "phone", "quote")
+    names = ("fee_id", "payment_id", "dispute_id", "amount", "date_text", "months", "outcome", "result", "kinds", "kind", "email", "phone", "quote")
     pairs = {"waive_fee": "waive_fee", "new_payment": "schedule_payment", "hardship": "apply_hardship_plan", "open_dispute": "raise_dispute",
              "close_dispute": "close_dispute", "request_document": "request_document", "send_statement": "send_statement", "update_contact": "update_contact"}
     n = 0

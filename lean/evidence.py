@@ -100,6 +100,58 @@ def _amount_in(value, text: str) -> bool:
                for n, unit in _NUMBER.findall(text))
 
 
+def as_amount(value):
+    """"Rs 6,000" and "1.5 lakh" as a number. Anything else is returned untouched, and fails later."""
+    m = re.fullmatch(r"(?:rs\.?|inr|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|crore|k|thousand|haza+r)?s?\s*(?:rupees|/-)?",
+                     value.strip().lower()) if isinstance(value, str) else None
+    return float(m[1].replace(",", "")) * _UNIT.get((m[2] or "").replace("aa", "a"), 1) if m else value
+
+
+def as_months(value):
+    """"six months", "6 months" and "teen mahine" as a whole number, else the value untouched."""
+    if not isinstance(value, str):
+        return value
+    text, unit = value.strip().lower(), r"(?:\s+(?:of\s+)?(?:months?|mahin\w*))?"
+    if m := re.fullmatch(rf"(\d{{1,2}}){unit}", text):
+        return int(m[1])
+    return next((n for n, words in _MONTH_WORDS.items() if re.fullmatch(rf"(?:an?\s+)?(?:{words}){unit}", text)), value)
+
+
+def _emails(text: str) -> set[str]:
+    return {e.rstrip(".") for e in re.findall(r"[^\s,;:<>()]+@[^\s,;:<>()]+", text)}
+
+
+def _phones(text: str) -> set[str]:
+    """Full phone numbers, as their last ten digits."""
+    runs = (re.sub(r"\D", "", run) for run in re.findall(r"\+?\d(?:[\d\s\-()]*\d)?", text))
+    return {run[-10:] for run in runs if 10 <= len(run) <= 13}
+
+
+_CONTACT = {"email": (_emails, lambda v: str(v).lower()), "phone": (_phones, lambda v: re.sub(r"\D", "", str(v))[-10:])}
+_CONTACT_FOR = {"update_contact": ("phone", "email"), "send_statement": ("email",)}
+
+
+def _left_out(req: dict, requests: list[dict], text: str) -> list[str]:
+    """Contact values the customer wrote, that this request lacks and no other request uses."""
+    out = []
+    for name in _CONTACT_FOR.get(req["intent"], ()):
+        find, same = _CONTACT[name]
+        used = {same(r[name]) for r in requests if r.get(name)}
+        if not req.get(name) and find(text) - used:
+            out.append(f"{name}_left_out")
+    return out
+
+
+def _is_old(name: str, value, text: str) -> bool:
+    """True if the customer calls this value their old one: "my old email, x" or "x is no longer mine"."""
+    form = re.escape(str(value).lower()) if name == "email" else \
+        r"\+?(?:91|0)?[\s\-()]*" + r"[\s\-()]*".join(re.sub(r"\D", "", str(value))[-10:])
+    before = (r"\b(?:old|previous|former|earlier|purana|purani)\b"
+              r"(?:(?!\b(?:to|with|use|new|naya|nayi|now|is|hai)\b)[^.!?;]){0,30}?")
+    after = r"[\s,]*(?:is|was|hai)?\s*(?:no longer|not mine|not in use|my old|the old)\b"
+    return re.search(f"{before}(?<![\\w.+]){form}|(?<![\\w.+]){form}{after}", text) is not None
+
+
 def _phone_in(value, text: str) -> bool:
     wanted = re.sub(r"\D", "", str(value))
     runs = {re.sub(r"\D", "", run) for run in re.findall(r"\+?\d(?:[\d\s\-()]*\d)?", text)}
@@ -151,11 +203,18 @@ def problems(requests: list[dict], message: str) -> list[str]:
         id_field = _ID_FOR.get(intent)
         if id_field:
             named = {str(r[id_field]).lower() for r in requests if r["intent"] == intent and r.get(id_field)}
-            if named != _ids(text, _ID[id_field]):
+            written = _ids(text, _ID[id_field])
+            if written and not named:
+                found.append(f"{id_field}_left_out")
+            elif named != written:
                 found.append(f"{id_field}_mismatch")
         if id_field and req.get(id_field):
             req.pop("amount", None)     # the id decides; an unchecked extra must not
             req.pop("date_text", None)
+
+        found += _left_out(req, requests, text)
+        if intent == "update_contact":
+            found += [f"{name}_is_old_value" for name in ("phone", "email") if req.get(name) and _is_old(name, req[name], text)]
 
         words = _trim(_flat(str(req["date_text"]))) if req.get("date_text") else ""
         if words and words not in quote:
@@ -166,7 +225,6 @@ def problems(requests: list[dict], message: str) -> list[str]:
             found.append("months_not_in_message")
         if "phone" in req and not _phone_in(req["phone"], text):
             found.append("phone_not_in_message")
-        if "email" in req and str(req["email"]).lower() not in \
-                {e.rstrip(".") for e in re.findall(r"[^\s,;:<>()]+@[^\s,;:<>()]+", text)}:
+        if "email" in req and str(req["email"]).lower() not in _emails(text):
             found.append("email_not_in_message")
     return found

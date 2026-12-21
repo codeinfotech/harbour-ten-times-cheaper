@@ -32,7 +32,7 @@ from pathlib import Path
 UPSTREAM_TIMEOUT_S = 90
 
 
-def segment_chars(messages: list[dict]) -> dict[str, int]:
+def segment_chars(messages: list[dict], form: dict | None = None) -> dict[str, int]:
     """Characters per prompt segment, used to allocate a call's metered input tokens."""
     out: dict[str, int] = defaultdict(int)
     for i, m in enumerate(messages):
@@ -45,6 +45,8 @@ def segment_chars(messages: list[dict]) -> dict[str, int]:
             out["customer_message"] += len(text)
         else:
             out["turn_history"] += len(text)
+    if form:
+        out["output_form"] = len(json.dumps(form, separators=(",", ":")))
     return dict(out)
 
 
@@ -211,7 +213,7 @@ class Gateway:
             row = {"case_id": case_id, "attempt": int(attempt), "stage": stage,
                    "requested_model": request.get("model"), "status": status, **meter(status, reply, self.prices),
                    "wall_ms": round((time.perf_counter() - started) * 1000), **timing,
-                   "segment_chars": segment_chars(request.get("messages") or [])}
+                   "segment_chars": segment_chars(request.get("messages") or [], request.get("response_format"))}
             with self.changed:
                 if final := refusal(status, reply):
                     self.stopped = self.stopped or final

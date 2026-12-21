@@ -63,6 +63,7 @@ class FakeModel:
         self.returned_model, self.max_busy, self.retry_after = returned_model, max_busy, retry_after
         self.lock, self.calls, self.busy, self.peak, self.refused = threading.Lock(), Counter(), 0, 0, 0
         self.processing_ms = processing_ms
+        self.bodies: list[dict] = []
         self.times: dict[str, list[float]] = defaultdict(list)
         fake = self
 
@@ -92,6 +93,7 @@ class FakeModel:
                 message = customer_message(messages) if len(messages) > 1 else ""
                 with fake.lock:
                     fake.calls[message] += 1
+                    fake.bodies.append(body)
                     fake.times[message].append(time.monotonic())
                     fault = fake.faults[message].pop(0) if fake.faults.get(message) else "ok"
                     if fake.max_busy is not None and fake.busy >= fake.max_busy:

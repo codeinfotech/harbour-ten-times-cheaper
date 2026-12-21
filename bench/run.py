@@ -36,8 +36,10 @@ from harbour.backend import Backend  # noqa: E402
 from harbour.seed_data import load_seed  # noqa: E402
 
 from bench import diagnose, safety  # noqa: E402
+from lean import fullplan, interpret  # noqa: E402
 from bench.gateway import Gateway, load_prices, meter, post, refusal, upstream_from_env  # noqa: E402
 
+FORMS = {"llm": interpret.RESPONSE_FORMAT, "full_plan": fullplan.RESPONSE_FORMAT}
 CASE_FILES = {"public": REF / "OP-01" / "cases" / "cases.jsonl",
               "challenge": ROOT / "bench" / "challenge.jsonl"}
 AGENT_FIELDS = ("case_id", "customer_id", "loan_id", "message")
@@ -285,23 +287,25 @@ def run_point(point: dict, cases: list[dict], cases_path: Path, out: Path, *, jo
 
 # ---- before spending ------------------------------------------------------------------------
 
-def models_used(point: dict) -> list[tuple[str, str]]:
-    """(model, effort) pairs this point will call."""
+def models_used(point: dict) -> list[tuple[str, str, str]]:
+    """(model, effort, form) for each kind of call this point makes."""
     cfg = point.get("lean", {})
     if cfg.get("interpreter") == "rules":
         return []
     if point["agent"] != "lean":
-        return [(point["env"]["LLM_MODEL"], point["env"].get("LOOP_EFFORT", ""))]
-    return [(cfg["model"], cfg.get("effort", ""))] + \
-        ([(cfg["fallback_model"], cfg.get("fallback_effort", ""))] if cfg.get("fallback_model") else [])
+        return [(point["env"]["LLM_MODEL"], point["env"].get("LOOP_EFFORT", ""), "")]
+    form = "" if cfg.get("output") == "free_form" else cfg.get("interpreter", "llm")
+    return [(cfg["model"], cfg.get("effort", ""), form)] + \
+        ([(cfg["fallback_model"], cfg.get("fallback_effort", ""), form)] if cfg.get("fallback_model") else [])
 
 
 def preflight(points: list[dict], upstream: tuple[str, str], prices: dict) -> list[dict]:
-    """One tiny call per model and setting: does it answer, under an id we have a price for?"""
+    """One tiny call per model, setting and form: is the form accepted, and is the answering id priced?"""
     seen = []
-    for model, effort in dict.fromkeys(pair for p in points for pair in models_used(p)):
+    for model, effort, form in dict.fromkeys(pair for p in points for pair in models_used(p)):
         payload = {"model": model, "messages": [{"role": "user", "content": "Say ok."}], "max_completion_tokens": 64,
-                   **({"reasoning_effort": effort} if effort else {})}
+                   **({"reasoning_effort": effort} if effort else {}),
+                   **({"response_format": FORMS[form]} if form else {})}
         for tries in range(1, MAX_RATE_LIMIT_RERUNS + 2):
             status, reply, asked, _ = post(*upstream, json.dumps(payload).encode())
             if status != 429 or refusal(status, reply) or tries > MAX_RATE_LIMIT_RERUNS:

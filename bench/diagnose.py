@@ -16,7 +16,7 @@ from tests.perfect_readings import READINGS
 TODAY = date(2026, 9, 15)
 MONEY = {"waive_fee", "move_payment", "new_payment", "hardship", "cancel_autopay"}
 VALUES = {"waive_fee": ("fee_id",), "new_payment": ("amount", "day"), "hardship": ("months",),
-          "open_dispute": ("payment_id", "amount", "day"), "close_dispute": ("dispute_id", "outcome"),
+          "open_dispute": ("payment_id", "amount", "day"), "close_dispute": ("dispute_id", "result"),
           "request_document": ("kinds",), "send_statement": ("email",), "update_contact": ("phone", "email")}
 
 
@@ -41,7 +41,7 @@ def _values(req: dict) -> dict:
             when = dates.resolve(req["date_text"], TODAY, back=req["intent"] == "open_dispute") if req.get("date_text") else None
             value = when and when.isoformat()
         else:
-            value = req.get(name)
+            value = None if req.get(name) == "unclear" else req.get(name)
         if name in ("amount", "months") and value is not None:
             try:
                 value = float(value)

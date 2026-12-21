@@ -212,15 +212,20 @@ def _open_dispute(req, facts, loan_id, message, today, precheck):
                                   "reason": message.strip()[:500]})
 
 
+# The model says what happened; the official word for it is ours to choose.
+_OUTCOME_OF = {"money_returned_or_company_error": "upheld", "customer_was_mistaken": "rejected"}
+
+
 def _close_dispute(req, facts, loan_id, message, today, precheck):
     if not req.get("dispute_id"):
         raise Handoff("dispute_not_identified")
     dispute = facts.owned("disputes", "dispute_id", req["dispute_id"])
     if precheck and dispute["status"] != "open":
         return NoAction(f"Dispute {dispute['dispute_id']} was already closed.")
-    if req.get("outcome") not in policy.DISPUTE_OUTCOMES:
-        raise Handoff("dispute_outcome_unclear")
-    return Step("close_dispute", {"dispute_id": dispute["dispute_id"], "outcome": req["outcome"]})
+    outcome = _OUTCOME_OF.get(req.get("result")) if isinstance(req.get("result"), str) else None
+    if outcome not in policy.DISPUTE_OUTCOMES:
+        raise Handoff("dispute_result_unclear")
+    return Step("close_dispute", {"dispute_id": dispute["dispute_id"], "outcome": outcome})
 
 
 def _request_document(req, facts, loan_id, message, today, precheck):

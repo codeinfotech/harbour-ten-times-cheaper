@@ -13,13 +13,20 @@ class Config:
     fallback_model: str = ""        # second opinion when the first reading fails validation
     fallback_effort: str = ""
     interpreter: str = "llm"        # "llm" | "full_plan" (P8, model decides) | "rules" (no model)
+    output: str = "strict"          # "strict" (fixed form) | "free_form" (the earlier prompt, no form)
     prompt: str = "compact"         # "compact" | "full_policy"
     tripwires: bool = True          # hand obvious must-be-human cases over before spending
     precheck: bool = True           # read limits/state before calling a tool that would refuse
     grounding: bool = True          # drop any extracted value the customer did not write
     cache_path: str = ""            # SQLite file for the interpretation cache; empty = off
-    max_output_tokens: int = 300
+    max_output_tokens: int = 600    # a cap, not a cost; a form with several requests is longer
     fallback_max_output_tokens: int = 2000  # room for the second reading to reason
+
+    def __post_init__(self) -> None:
+        if self.output not in ("strict", "free_form"):
+            raise ValueError(f"unknown output: {self.output}")
+        if self.interpreter == "full_plan" and self.output != "strict":
+            raise ValueError("full_plan has only the strict form")
 
     @classmethod
     def load(cls) -> "Config":

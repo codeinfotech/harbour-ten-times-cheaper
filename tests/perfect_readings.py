@@ -33,7 +33,8 @@ def dispute(quote, payment_id):
 
 
 def close(quote, dispute_id, outcome=None):
-    return ask("close_dispute", quote, dispute_id=dispute_id, **({"outcome": outcome} if outcome else {}))
+    return ask("close_dispute", quote, dispute_id=dispute_id, result={
+        "upheld": "money_returned_or_company_error", "rejected": "customer_was_mistaken", None: "unclear"}[outcome])
 
 
 def docs(quote, *kinds):

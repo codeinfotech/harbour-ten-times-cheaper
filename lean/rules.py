@@ -61,9 +61,9 @@ def read(message: str):
     elif intent == "close_dispute":
         req["dispute_id"] = first(r"\b(dp_\w+)")
         if re.search(r"refund|credited|returned|in my favour|money is back", low):
-            req["outcome"] = "upheld"
+            req["result"] = "money_returned_or_company_error"
         elif re.search(r"my mistake|sorry|does match|was authori[sz]ed|you were right", low):
-            req["outcome"] = "rejected"
+            req["result"] = "customer_was_mistaken"
     elif intent == "hardship":
         req["months"] = next((n for n, w in {2: "two", 3: "three|teen", 4: "four", 5: "five", 6: "six",
                                              12: "twelve|year"}.items() if re.search(rf"\b(?:{w}|{n})\b", low)), None)
