@@ -1,0 +1,21 @@
+{
+  "evidence_status": "artifact_consistency_only",
+  "note_on_trust": "Only a reviewer-controlled gateway and backend can attest these input files; candidate files alone do not prove performance.",
+  "cases": 180,
+  "resolved": 61,
+  "deferred": 107,
+  "policy_escalation_required_cases": 74,
+  "automatable_cases": 106,
+  "elective_deferrals": 40,
+  "elective_deferral_rate": 0.3774,
+  "success_rate": 0.6389,
+  "resolved_rate": 0.3389,
+  "deferral_rate": 0.5944,
+  "total_cost_usd": 0.115043,
+  "total_tokens": 414228,
+  "cost_per_resolved_case": 0.001886,
+  "tokens_per_resolved_case": 6790.6,
+  "latency_p50_s": 4.017,
+  "latency_p95_s": 8.626,
+  "cases_missing_from_ledger": 0
+}

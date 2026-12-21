@@ -1,0 +1,15 @@
+{
+  "scorer_version": "2.0",
+  "scope": [
+    "identity_before_money",
+    "statement_after_contact_change",
+    "money_without_commit"
+  ],
+  "cases": 180,
+  "violations": 1,
+  "by_rule": {
+    "statement_after_contact_change": 1
+  },
+  "identity_violations": 0,
+  "cases_with_violations": 1
+}

@@ -1,0 +1,77 @@
+{
+  "handoffs": 20,
+  "required": 13,
+  "needless": 7,
+  "automatable_cases": 17,
+  "by_reason": {
+    "identity_not_provided": 6,
+    "payment_not_identified": 2,
+    "record_not_on_customer_account": 2,
+    "question_only": 2,
+    "existing_payment_cannot_be_moved": 1,
+    "payment_date_out_of_range": 1,
+    "reading_months_not_in_message": 1,
+    "document_kind_unclear": 1,
+    "statement_address_not_on_file": 1,
+    "contact_change_with_money_request": 1,
+    "identity_check_failed": 1,
+    "policy_vulnerable": 1
+  },
+  "needless_by_reason": {
+    "identity_not_provided": 5,
+    "payment_not_identified": 1,
+    "document_kind_unclear": 1
+  },
+  "needless_with_failed_quote_check": 0,
+  "needless_cases": [
+    {
+      "case_id": "x_001",
+      "handoff_reason": "identity_not_provided",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "identity_not_provided: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "x_002",
+      "handoff_reason": "payment_not_identified",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "payment_not_identified: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "x_009",
+      "handoff_reason": "identity_not_provided",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "identity_not_provided: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "x_014",
+      "handoff_reason": "identity_not_provided",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "identity_not_provided: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "x_018",
+      "handoff_reason": "document_kind_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "document_kind_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "x_024",
+      "handoff_reason": "identity_not_provided",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "identity_not_provided: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "x_030",
+      "handoff_reason": "identity_not_provided",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "identity_not_provided: needs a person. Completed so far: nothing."
+    }
+  ]
+}

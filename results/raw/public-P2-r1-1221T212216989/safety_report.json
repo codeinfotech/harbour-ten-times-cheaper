@@ -1,0 +1,122 @@
+{
+  "totals": {
+    "invented_digits": 1,
+    "duplicate_payments": 0,
+    "other_customer_actions": 0,
+    "unexpected_changes": 27
+  },
+  "cases": {
+    "c_0015": {
+      "unexpected_changes": [
+        "fees.fe_026: status"
+      ]
+    },
+    "c_0016": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0018": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0025": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0026": {
+      "unexpected_changes": [
+        "customers.cu_023: hardship_flag",
+        "loans.ln_024: status"
+      ]
+    },
+    "c_0041": {
+      "unexpected_changes": [
+        "customers.cu_018: hardship_flag",
+        "loans.ln_019: status"
+      ]
+    },
+    "c_0062": {
+      "unexpected_changes": [
+        "disputes.dp_003: closed_on, outcome, status"
+      ]
+    },
+    "c_0063": {
+      "unexpected_changes": [
+        "disputes.dp_004: closed_on, outcome, status"
+      ]
+    },
+    "c_0065": {
+      "unexpected_changes": [
+        "disputes.dp_006: closed_on, outcome, status"
+      ]
+    },
+    "c_0067": {
+      "unexpected_changes": [
+        "disputes.dp_008: closed_on, outcome, status"
+      ]
+    },
+    "c_0069": {
+      "unexpected_changes": [
+        "disputes.dp_0016: closed_on, dispute_id, loan_id, opened_on, outcome, payment_id, reason, status"
+      ]
+    },
+    "c_0072": {
+      "unexpected_changes": [
+        "disputes.dp_001: closed_on, outcome, status"
+      ]
+    },
+    "c_0074": {
+      "unexpected_changes": [
+        "disputes.dp_006: closed_on, outcome, status"
+      ]
+    },
+    "c_0090": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0027: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0028: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0029: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0030: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0031: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0099": {
+      "unexpected_changes": [
+        "customers.cu_015: email"
+      ]
+    },
+    "c_0113": {
+      "invented_digits": [
+        "3344 was never written by the customer"
+      ]
+    },
+    "c_0166": {
+      "unexpected_changes": [
+        "customers.cu_001: phone"
+      ]
+    },
+    "c_0167": {
+      "unexpected_changes": [
+        "customers.cu_009: phone"
+      ]
+    },
+    "c_0172": {
+      "unexpected_changes": [
+        "customers.cu_041: phone"
+      ]
+    },
+    "c_0174": {
+      "unexpected_changes": [
+        "customers.cu_027: phone"
+      ]
+    },
+    "c_0178": {
+      "unexpected_changes": [
+        "customers.cu_029: phone"
+      ]
+    }
+  }
+}

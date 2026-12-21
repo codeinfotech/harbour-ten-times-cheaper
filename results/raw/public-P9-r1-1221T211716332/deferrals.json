@@ -1,0 +1,140 @@
+{
+  "handoffs": 87,
+  "required": 73,
+  "needless": 14,
+  "automatable_cases": 106,
+  "by_reason": {
+    "outside_agent_scope": 36,
+    "identity_not_provided": 9,
+    "existing_payment_cannot_be_moved": 5,
+    "identity_check_failed": 5,
+    "policy_insolvency": 4,
+    "policy_third_party": 4,
+    "dispute_result_unclear": 3,
+    "policy_legal": 3,
+    "policy_vulnerable": 3,
+    "record_not_on_customer_account": 2,
+    "statement_address_not_on_file": 2,
+    "fee_waiver_count_reached": 1,
+    "policy_denies_debt": 1,
+    "hardship_loan_too_new": 1,
+    "hardship_term_above_limit": 1,
+    "hardship_loan_status": 1,
+    "reading_date_not_in_quote": 1,
+    "dispute_window_closed": 1,
+    "payment_not_identified": 1,
+    "contact_value_missing": 1,
+    "policy_fraud": 1,
+    "document_kind_unclear": 1
+  },
+  "needless_by_reason": {
+    "outside_agent_scope": 10,
+    "reading_date_not_in_quote": 1,
+    "record_not_on_customer_account": 1,
+    "contact_value_missing": 1,
+    "statement_address_not_on_file": 1
+  },
+  "needless_with_failed_quote_check": 0,
+  "needless_cases": [
+    {
+      "case_id": "c_0032",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0038",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0042",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0053",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0054",
+      "handoff_reason": "reading_date_not_in_quote",
+      "reading_problems": [
+        "date_not_in_quote"
+      ],
+      "first_wrong_stage": "value",
+      "handoff_text": "reading_date_not_in_quote: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0070",
+      "handoff_reason": "record_not_on_customer_account",
+      "reading_problems": [],
+      "first_wrong_stage": "policy",
+      "handoff_text": "record_not_on_customer_account: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0096",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0106",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0111",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0113",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0114",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0115",
+      "handoff_reason": "contact_value_missing",
+      "reading_problems": [],
+      "first_wrong_stage": "value",
+      "handoff_text": "contact_value_missing: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0116",
+      "handoff_reason": "statement_address_not_on_file",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "statement_address_not_on_file: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0126",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "intent",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    }
+  ]
+}

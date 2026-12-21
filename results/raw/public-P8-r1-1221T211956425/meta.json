@@ -1,0 +1,44 @@
+{
+  "status": "completed",
+  "run_id": "public-P8-r1-1221T211956425",
+  "point": {
+    "id": "P8",
+    "est_usd_per_case": 0.00042,
+    "label": "one call returns the full plan",
+    "agent": "lean",
+    "lean": {
+      "model": "gpt-5.4-nano-2026-03-17",
+      "effort": "none",
+      "interpreter": "full_plan"
+    },
+    "changed": "P5, but the model sees the account and returns the plan; same guards.",
+    "question": "Strongest rival design"
+  },
+  "cases": 180,
+  "jobs": 8,
+  "started": "2026-12-21T21:19:56+00:00",
+  "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+  "upstream_host": "api.openai.com",
+  "round": 1,
+  "synthetic": false,
+  "preflight": [
+    {
+      "requested_model": "gpt-5.4-nano-2026-03-17",
+      "effort": "none",
+      "status": 200,
+      "model": "gpt-5.4-nano-2026-03-17",
+      "input_tokens": 570,
+      "output_tokens": 59,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0,
+      "cost_usd": 0.00018775
+    }
+  ],
+  "spend_usd": 0.074094,
+  "calls": 169,
+  "calls_with_unknown_cost": 0,
+  "rate_limits": 0,
+  "jobs_at_end": 8,
+  "attempts_discarded_for_rate_limit": 0,
+  "finished": "2026-12-21T21:20:32+00:00"
+}

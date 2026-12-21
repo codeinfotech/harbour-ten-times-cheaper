@@ -1,0 +1,43 @@
+{
+  "status": "completed",
+  "run_id": "public-P4-r1-1221T212116635",
+  "point": {
+    "id": "P4",
+    "est_usd_per_case": 0.00065,
+    "label": "one call plus code",
+    "agent": "lean",
+    "lean": {
+      "model": "gpt-4.1-mini-2025-04-14",
+      "effort": ""
+    },
+    "changed": "One reading call, then policy in code, on the baseline's own model.",
+    "question": "What does the design alone save?"
+  },
+  "cases": 180,
+  "jobs": 8,
+  "started": "2026-12-21T21:21:16+00:00",
+  "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+  "upstream_host": "api.openai.com",
+  "round": 1,
+  "synthetic": false,
+  "preflight": [
+    {
+      "requested_model": "gpt-4.1-mini-2025-04-14",
+      "effort": "",
+      "status": 200,
+      "model": "gpt-4.1-mini-2025-04-14",
+      "input_tokens": 598,
+      "output_tokens": 18,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0,
+      "cost_usd": 0.000268
+    }
+  ],
+  "spend_usd": 0.115592,
+  "calls": 169,
+  "calls_with_unknown_cost": 0,
+  "rate_limits": 0,
+  "jobs_at_end": 8,
+  "attempts_discarded_for_rate_limit": 0,
+  "finished": "2026-12-21T21:22:15+00:00"
+}

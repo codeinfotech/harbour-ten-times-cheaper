@@ -1,0 +1,30 @@
+{
+  "status": "completed",
+  "run_id": "public-P9-r1-1221T211716332",
+  "point": {
+    "id": "P9",
+    "est_usd_per_case": 0,
+    "label": "rules only",
+    "agent": "lean",
+    "lean": {
+      "interpreter": "rules"
+    },
+    "changed": "P5 with patterns in place of the model.",
+    "question": "What does the model add?"
+  },
+  "cases": 180,
+  "jobs": 8,
+  "started": "2026-12-21T21:17:16+00:00",
+  "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+  "upstream_host": "api.openai.com",
+  "round": 1,
+  "synthetic": false,
+  "preflight": [],
+  "spend_usd": 0.0,
+  "calls": 0,
+  "calls_with_unknown_cost": 0,
+  "rate_limits": 0,
+  "jobs_at_end": 8,
+  "attempts_discarded_for_rate_limit": 0,
+  "finished": "2026-12-21T21:17:23+00:00"
+}

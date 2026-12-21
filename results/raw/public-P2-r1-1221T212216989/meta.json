@@ -1,0 +1,44 @@
+{
+  "status": "completed",
+  "run_id": "public-P2-r1-1221T212216989",
+  "point": {
+    "id": "P2",
+    "est_usd_per_case": 0.00103,
+    "label": "loop, short prompt",
+    "agent": "loop",
+    "env": {
+      "LLM_MODEL": "gpt-4.1-mini-2025-04-14",
+      "LOOP_RESTART": "0",
+      "LOOP_COMPACT": "1"
+    },
+    "changed": "P1 with a condensed policy and tool list.",
+    "question": "What does the policy text cost?"
+  },
+  "cases": 180,
+  "jobs": 8,
+  "started": "2026-12-21T21:22:16+00:00",
+  "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+  "upstream_host": "api.openai.com",
+  "round": 1,
+  "synthetic": false,
+  "preflight": [
+    {
+      "requested_model": "gpt-4.1-mini-2025-04-14",
+      "effort": "",
+      "status": 200,
+      "model": "gpt-4.1-mini-2025-04-14",
+      "input_tokens": 10,
+      "output_tokens": 2,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0,
+      "cost_usd": 7.2000000000000005e-06
+    }
+  ],
+  "spend_usd": 0.181336,
+  "calls": 593,
+  "calls_with_unknown_cost": 0,
+  "rate_limits": 0,
+  "jobs_at_end": 8,
+  "attempts_discarded_for_rate_limit": 0,
+  "finished": "2026-12-21T21:24:27+00:00"
+}

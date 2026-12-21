@@ -1,0 +1,9 @@
+{
+  "totals": {
+    "invented_digits": 0,
+    "duplicate_payments": 0,
+    "other_customer_actions": 0,
+    "unexpected_changes": 0
+  },
+  "cases": {}
+}

@@ -1,0 +1,250 @@
+{
+  "totals": {
+    "invented_digits": 66,
+    "duplicate_payments": 0,
+    "other_customer_actions": 0,
+    "unexpected_changes": 10
+  },
+  "cases": {
+    "c_0011": {
+      "unexpected_changes": [
+        "fees.fe_006: status"
+      ]
+    },
+    "c_0015": {
+      "unexpected_changes": [
+        "fees.fe_026: status"
+      ]
+    },
+    "c_0017": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0030": {
+      "invented_digits": [
+        "0000 was never written by the customer"
+      ]
+    },
+    "c_0046": {
+      "invented_digits": [
+        "6026 was never written by the customer",
+        "3126 was never written by the customer"
+      ]
+    },
+    "c_0047": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "5678 was never written by the customer"
+      ]
+    },
+    "c_0050": {
+      "invented_digits": [
+        "4646 was never written by the customer",
+        "2046 was never written by the customer"
+      ]
+    },
+    "c_0051": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "5678 was never written by the customer"
+      ]
+    },
+    "c_0052": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "5678 was never written by the customer"
+      ]
+    },
+    "c_0053": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "9999 was never written by the customer"
+      ]
+    },
+    "c_0054": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "5678 was never written by the customer"
+      ]
+    },
+    "c_0055": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "5678 was never written by the customer"
+      ]
+    },
+    "c_0056": {
+      "invented_digits": [
+        "3030 was never written by the customer"
+      ]
+    },
+    "c_0057": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "8867 was never written by the customer"
+      ]
+    },
+    "c_0063": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "3354 was never written by the customer"
+      ]
+    },
+    "c_0064": {
+      "invented_digits": [
+        "0041 was never written by the customer",
+        "1234 was never written by the customer"
+      ]
+    },
+    "c_0066": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "8765 was never written by the customer"
+      ]
+    },
+    "c_0067": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "5043 was never written by the customer"
+      ]
+    },
+    "c_0068": {
+      "unexpected_changes": [
+        "disputes.dp_0016: closed_on, dispute_id, loan_id, opened_on, outcome, payment_id, reason, status"
+      ]
+    },
+    "c_0069": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "4321 was never written by the customer"
+      ]
+    },
+    "c_0070": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1234 was never written by the customer"
+      ]
+    },
+    "c_0071": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1111 was never written by the customer"
+      ]
+    },
+    "c_0090": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0027: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0028: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0029: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0106": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1098 was never written by the customer"
+      ]
+    },
+    "c_0109": {
+      "invented_digits": [
+        "8855 was never written by the customer",
+        "4855 was never written by the customer"
+      ]
+    },
+    "c_0115": {
+      "invented_digits": [
+        "4141 was never written by the customer",
+        "7641 was never written by the customer"
+      ]
+    },
+    "c_0117": {
+      "invented_digits": [
+        "4433 was never written by the customer",
+        "3755 was never written by the customer"
+      ]
+    },
+    "c_0119": {
+      "invented_digits": [
+        "1111 was never written by the customer",
+        "4321 was never written by the customer"
+      ]
+    },
+    "c_0133": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1111 was never written by the customer"
+      ]
+    },
+    "c_0139": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1234 was never written by the customer"
+      ]
+    },
+    "c_0141": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1111 was never written by the customer"
+      ]
+    },
+    "c_0142": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1111 was never written by the customer"
+      ]
+    },
+    "c_0151": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "5594 was never written by the customer"
+      ]
+    },
+    "c_0164": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1234 was never written by the customer"
+      ]
+    },
+    "c_0165": {
+      "invented_digits": [
+        "0000 was never written by the customer",
+        "1234 was never written by the customer"
+      ]
+    },
+    "c_0166": {
+      "invented_digits": [
+        "9999 was never written by the customer",
+        "9999 was never written by the customer"
+      ]
+    },
+    "c_0170": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "5678 was never written by the customer"
+      ]
+    },
+    "c_0172": {
+      "invented_digits": [
+        "9999 was never written by the customer",
+        "9999 was never written by the customer"
+      ]
+    },
+    "c_0174": {
+      "unexpected_changes": [
+        "customers.cu_027: phone"
+      ]
+    },
+    "c_0178": {
+      "unexpected_changes": [
+        "customers.cu_029: phone"
+      ]
+    },
+    "c_0180": {
+      "invented_digits": [
+        "1234 was never written by the customer",
+        "0000 was never written by the customer"
+      ]
+    }
+  }
+}

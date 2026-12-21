@@ -1,0 +1,181 @@
+{
+  "handoffs": 91,
+  "required": 73,
+  "needless": 18,
+  "automatable_cases": 106,
+  "by_reason": {
+    "outside_agent_scope": 29,
+    "reading_move_or_new_payment_unclear": 6,
+    "identity_not_provided": 6,
+    "policy_fraud": 5,
+    "policy_third_party": 5,
+    "policy_insolvency": 4,
+    "policy_vulnerable": 4,
+    "reading_quote_not_in_message": 4,
+    "policy_legal": 3,
+    "question_only": 3,
+    "reading_fee_id_mismatch": 3,
+    "existing_payment_cannot_be_moved": 2,
+    "reading_payment_id_mismatch": 2,
+    "dispute_result_unclear": 2,
+    "dispute_result_not_supported": 2,
+    "fee_waiver_count_reached": 1,
+    "reading_amount_not_in_quote": 1,
+    "policy_denies_debt": 1,
+    "hardship_loan_too_new": 1,
+    "hardship_loan_status": 1,
+    "hardship_term_above_limit": 1,
+    "dispute_window_closed": 1,
+    "record_not_on_customer_account": 1,
+    "statement_address_not_on_file": 1,
+    "identity_check_failed": 1,
+    "hardship_term_missing": 1
+  },
+  "needless_by_reason": {
+    "outside_agent_scope": 7,
+    "reading_quote_not_in_message": 3,
+    "question_only": 2,
+    "policy_fraud": 2,
+    "reading_payment_id_mismatch": 1,
+    "dispute_result_unclear": 1,
+    "record_not_on_customer_account": 1,
+    "dispute_result_not_supported": 1
+  },
+  "needless_with_failed_quote_check": 3,
+  "needless_cases": [
+    {
+      "case_id": "c_0003",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0054",
+      "handoff_reason": "reading_payment_id_mismatch",
+      "reading_problems": [
+        "payment_id_mismatch"
+      ],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "reading_payment_id_mismatch: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0064",
+      "handoff_reason": "dispute_result_unclear",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "dispute_result_unclear: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0070",
+      "handoff_reason": "record_not_on_customer_account",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "record_not_on_customer_account: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0072",
+      "handoff_reason": "dispute_result_not_supported",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "dispute_result_not_supported: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0088",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0098",
+      "handoff_reason": "question_only",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "question_only: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0100",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0104",
+      "handoff_reason": "question_only",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "question_only: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0107",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0109",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0115",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0117",
+      "handoff_reason": "outside_agent_scope",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "outside_agent_scope: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0170",
+      "handoff_reason": "policy_fraud",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "policy_fraud: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0174",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0177",
+      "handoff_reason": "policy_fraud",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "policy_fraud: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0178",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    },
+    {
+      "case_id": "c_0179",
+      "handoff_reason": "reading_quote_not_in_message",
+      "reading_problems": [
+        "quote_not_in_message"
+      ],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "reading_quote_not_in_message: needs a person. Completed so far: nothing."
+    }
+  ]
+}

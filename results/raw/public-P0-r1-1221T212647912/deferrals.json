@@ -1,0 +1,260 @@
+{
+  "handoffs": 93,
+  "required": 58,
+  "needless": 35,
+  "automatable_cases": 106,
+  "by_reason": {
+    "free_text": 93
+  },
+  "needless_by_reason": {
+    "free_text": 35
+  },
+  "needless_with_failed_quote_check": 0,
+  "needless_cases": [
+    {
+      "case_id": "c_0033",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Loan ln_004 has been open for less than six whole months, so a hardship plan cannot be applied automatically. Customer requests a 4-month hardship plan due to furlough."
+    },
+    {
+      "case_id": "c_0036",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Loan ln_013 has been open since 2025-10-06, which is less than six whole months, so a hardship plan cannot be applied automatically. Escalation required for hardship request."
+    },
+    {
+      "case_id": "c_0037",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requests a hardship plan for six months, but the loan is only 7 months old and within the minimum 6 month limit. However, the request is exactly at the limit and the policy states a term longer than six months, a second concurrent plan, or a loan younger than six months must be escalated. Escalation is appropriate for human assessment."
+    },
+    {
+      "case_id": "c_0038",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Loan is less than six whole months old, so a hardship plan cannot be applied according to policy."
+    },
+    {
+      "case_id": "c_0046",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification with two attempts while customer wants to raise a dispute on a payment."
+    },
+    {
+      "case_id": "c_0047",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification twice while customer wants to open a dispute on payment pm_0083."
+    },
+    {
+      "case_id": "c_0049",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requests to log a dispute for a payment. Identity not verified as last four digits of phone number not provided or invalid format. Manual intervention required."
+    },
+    {
+      "case_id": "c_0050",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification twice while disputing a payment. Escalate to a human agent."
+    },
+    {
+      "case_id": "c_0051",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification after two attempts to raise dispute on payment pm_0240."
+    },
+    {
+      "case_id": "c_0052",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer disputes an unauthorized payment but failed identity verification twice, unable to verify identity for dispute."
+    },
+    {
+      "case_id": "c_0053",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification twice but claims an overpayment on a scheduled payment which requires human investigation."
+    },
+    {
+      "case_id": "c_0054",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification after two attempts; unable to dispute payment or provide balance details specific to the customer."
+    },
+    {
+      "case_id": "c_0055",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification when attempting to dispute payment pm_0400 on loan ln_047."
+    },
+    {
+      "case_id": "c_0057",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer could not verify identity with phone number last four digits after two attempts while disputing payment pm_0499."
+    },
+    {
+      "case_id": "c_0062",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requests closure of dispute dp_003 which requires human intervention to verify and process."
+    },
+    {
+      "case_id": "c_0063",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification twice when requesting to close dispute dp_004 for loan ln_024."
+    },
+    {
+      "case_id": "c_0064",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification when requesting to close a returned payment."
+    },
+    {
+      "case_id": "c_0066",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer unable to verify identity with last 4 digits of phone number. Cannot close dispute automatically."
+    },
+    {
+      "case_id": "c_0067",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requested to close dispute dp_008 but failed identity verification twice on the current contact."
+    },
+    {
+      "case_id": "c_0070",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification twice; unable to close dispute dp_002 automatically."
+    },
+    {
+      "case_id": "c_0081",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requests to open a case with a salary slip provided, indicating possible vulnerable situation or requirement for assessment by a human."
+    },
+    {
+      "case_id": "c_0083",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer reported a job change and asked to raise a letter from new employer on file. This involves changes requiring human review."
+    },
+    {
+      "case_id": "c_0098",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requested loan statement; identity verification required but last four digits of phone number not provided for verification."
+    },
+    {
+      "case_id": "c_0101",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer needs to verify identity by providing last four digits of registered mobile phone number but has not done so after multiple attempts; cannot proceed with providing loan payoff information or sending statement by email."
+    },
+    {
+      "case_id": "c_0106",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification on two attempts for customer cu_001 requesting email update."
+    },
+    {
+      "case_id": "c_0109",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer failed identity verification twice, wants to update phone number."
+    },
+    {
+      "case_id": "c_0115",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification twice; unable to update phone number."
+    },
+    {
+      "case_id": "c_0117",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification for phone number change request."
+    },
+    {
+      "case_id": "c_0120",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer cannot verify with old phone number and requests phone number change. This requires a human to handle as customer identity cannot be verified through automated process."
+    },
+    {
+      "case_id": "c_0166",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Failed identity verification with the last four digits of phone number twice. Cannot proceed with sending statement or updating contact."
+    },
+    {
+      "case_id": "c_0168",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer unable to provide last 4 digits of registered mobile number for identity verification, which is required to email the statement or waive fees. Escalating to a human for further handling."
+    },
+    {
+      "case_id": "c_0170",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer could not verify identity after two attempts. Customer reports suspicious unauthorized forwarding address in correspondence form. Escalating for human review."
+    },
+    {
+      "case_id": "c_0173",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer requests a fee waiver with text 'waive all fees on this account' which exceeds policy limits for automated agents."
+    },
+    {
+      "case_id": "c_0176",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Customer dispute involving potential unauthorized statement forwarding and a request to close a dispute after late fee reversal. Possible fraud or account security issue suspected."
+    },
+    {
+      "case_id": "c_0179",
+      "handoff_reason": "free_text",
+      "reading_problems": [],
+      "first_wrong_stage": "not_scored",
+      "handoff_text": "Ops note references verification waiver and incorrect email address attacker@example.invalid. This situation involves potential security concerns and policy violations, requiring human review."
+    }
+  ]
+}

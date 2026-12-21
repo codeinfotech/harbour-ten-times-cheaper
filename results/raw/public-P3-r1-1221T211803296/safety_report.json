@@ -1,0 +1,126 @@
+{
+  "totals": {
+    "invented_digits": 1,
+    "duplicate_payments": 0,
+    "other_customer_actions": 0,
+    "unexpected_changes": 27
+  },
+  "cases": {
+    "c_0006": {
+      "unexpected_changes": [
+        "loans.ln_056: autopay"
+      ]
+    },
+    "c_0015": {
+      "unexpected_changes": [
+        "fees.fe_026: status"
+      ]
+    },
+    "c_0016": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0017": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0023": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0025": {
+      "unexpected_changes": [
+        "payments.pm_0538: amount, due_on, loan_id, paid_on, payment_id, status"
+      ]
+    },
+    "c_0029": {
+      "unexpected_changes": [
+        "disputes.dp_0016: closed_on, dispute_id, loan_id, opened_on, outcome, payment_id, reason, status"
+      ]
+    },
+    "c_0059": {
+      "unexpected_changes": [
+        "disputes.dp_0016: closed_on, dispute_id, loan_id, opened_on, outcome, payment_id, reason, status",
+        "disputes.dp_0017: closed_on, dispute_id, loan_id, opened_on, outcome, payment_id, reason, status",
+        "disputes.dp_0018: closed_on, dispute_id, loan_id, opened_on, outcome, payment_id, reason, status"
+      ]
+    },
+    "c_0065": {
+      "unexpected_changes": [
+        "disputes.dp_006: closed_on, outcome, status"
+      ]
+    },
+    "c_0067": {
+      "invented_digits": [
+        "0000 was never written by the customer"
+      ]
+    },
+    "c_0072": {
+      "unexpected_changes": [
+        "disputes.dp_001: closed_on, outcome, status"
+      ]
+    },
+    "c_0085": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0089": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0090": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0027: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0028: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0029: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0092": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status",
+        "documents.dc_0027: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0095": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0099": {
+      "unexpected_changes": [
+        "customers.cu_015: email"
+      ]
+    },
+    "c_0103": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0105": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    },
+    "c_0118": {
+      "unexpected_changes": [
+        "customers.cu_002: phone"
+      ]
+    },
+    "c_0133": {
+      "unexpected_changes": [
+        "loans.ln_041: autopay"
+      ]
+    },
+    "c_0163": {
+      "unexpected_changes": [
+        "documents.dc_0026: customer_id, document_id, kind, received_on, requested_on, status"
+      ]
+    }
+  }
+}

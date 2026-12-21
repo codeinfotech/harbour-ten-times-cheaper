@@ -1,0 +1,43 @@
+{
+  "status": "completed",
+  "run_id": "public-P6-r1-1221T211725407",
+  "point": {
+    "id": "P6",
+    "est_usd_per_case": 0.00017,
+    "label": "one call plus code, Luna",
+    "agent": "lean",
+    "lean": {
+      "model": "gpt-6-luna",
+      "effort": "none"
+    },
+    "changed": "P5 on GPT-6 Luna, reasoning off.",
+    "question": "Production path"
+  },
+  "cases": 180,
+  "jobs": 8,
+  "started": "2026-12-21T21:17:25+00:00",
+  "input_sha256": "837d3421bcbc22c0c2becce3e645bd7196dbc8af8422abeeb6aac7c36f880ce9",
+  "upstream_host": "api.openai.com",
+  "round": 1,
+  "synthetic": false,
+  "preflight": [
+    {
+      "requested_model": "gpt-6-luna",
+      "effort": "none",
+      "status": 200,
+      "model": "gpt-6-luna",
+      "input_tokens": 594,
+      "output_tokens": 24,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0,
+      "cost_usd": 7.14e-05
+    }
+  ],
+  "spend_usd": 0.030022,
+  "calls": 169,
+  "calls_with_unknown_cost": 0,
+  "rate_limits": 0,
+  "jobs_at_end": 8,
+  "attempts_discarded_for_rate_limit": 0,
+  "finished": "2026-12-21T21:18:01+00:00"
+}
