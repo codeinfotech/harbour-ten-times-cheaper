@@ -11,7 +11,9 @@ The thresholds are proposals, set from the measured runs in `results/summary.md`
 **Then switch on one family at a time,** in order of risk:
 1. Statements and documents
 2. Contact changes
-3. Fee waivers, payment moves and hardship plans
+3. Fee waivers, new payments and hardship plans
+
+**Moving a payment always goes to a person.** The agent checks the customer's identity, then hands the case over (`existing_payment_cannot_be_moved`). It never moves a payment itself.
 
 A family goes live only when its shadow cases meet all of these gates:
 - **Agreement:** staff agree with the proposed actions on at least 98% of cases.
@@ -40,7 +42,7 @@ Every case already carries a reason code and a trace (`harbour.handoff_reason`, 
 | Cost per resolved case | $0.000652 | over $0.00098, which is 1.5x |
 | p95 latency | 2.1 s | over 4 s |
 | Returned model id | the pinned snapshot | any other id: page at once |
-| Refused or cut-off replies | 0 of 540 | over 1% in a day |
+| Refused or cut-off replies | none in three runs | over 1% in a day |
 
 **Sample review:** staff review a random 1 to 2% of cases closed with no person. This catches what no alert will: in our runs, 6 in every 1,000 cases were closed wrongly with no one involved.
 
