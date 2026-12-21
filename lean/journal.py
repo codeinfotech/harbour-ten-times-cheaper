@@ -10,6 +10,7 @@ accept an idempotency key.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import threading
@@ -31,7 +32,19 @@ class Journal:
         conn.execute("CREATE TABLE IF NOT EXISTS case_action (case_id TEXT, action TEXT, state TEXT,"
                      " PRIMARY KEY (case_id, action))")
         conn.execute("CREATE TABLE IF NOT EXISTS case_result (case_id TEXT PRIMARY KEY, body TEXT)")
+        conn.execute("CREATE TABLE IF NOT EXISTS case_request (case_id TEXT PRIMARY KEY, fingerprint TEXT)")
         conn.commit()
+
+    def same_request(self, customer_id: str, loan_id: str | None, message: str) -> bool:
+        """Bind this case id to its first request. False if it already belongs to another one."""
+        mine = hashlib.sha256(json.dumps([customer_id, loan_id, message]).encode()).hexdigest()
+        with self.conn:
+            self.conn.execute(  # a case with history but no fingerprint is never claimed
+                "INSERT OR IGNORE INTO case_request SELECT ?1, ?2 WHERE NOT EXISTS"
+                " (SELECT 1 FROM audit_log WHERE case_id=?1)", (self.case_id, mine))
+        row = self.conn.execute("SELECT fingerprint FROM case_request WHERE case_id=?",
+                                (self.case_id,)).fetchone()
+        return row is not None and row[0] == mine
 
     @staticmethod
     def action(tool: str, args: dict[str, Any]) -> str:

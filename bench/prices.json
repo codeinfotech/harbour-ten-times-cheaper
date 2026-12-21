@@ -1,6 +1,6 @@
 {
-  "_note": "USD per million uncached tokens. Exact returned model id only; an unknown id aborts the run. Cache discounts are recorded but never credited.",
+  "_note": "USD per million uncached tokens. Exact returned model id only; an unknown id stops the run before it starts. Cache discounts are recorded but never credited.",
   "gpt-4.1-mini-2025-04-14": {"input": 0.40, "output": 1.60, "source": "MODELS.md season pin", "retrieved": "2026-09-06"},
-  "gpt-6-luna": {"input": 0.10, "output": 0.50, "source": "https://developers.openai.com/api/docs/models/gpt-6-luna", "retrieved": "2026-12-21"},
-  "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "source": "https://platform.claude.com/docs/en/about-claude/pricing", "retrieved": "2026-12-21"}
+  "gpt-5.4-nano-2026-03-17": {"input": 0.20, "output": 1.25, "source": "https://developers.openai.com/api/docs/models/gpt-5.4-nano ; OpenRouter lists the same rate as standard and half of it as batch", "retrieved": "2026-12-21"},
+  "gpt-6-luna": {"input": 0.10, "output": 0.50, "source": "https://developers.openai.com/api/docs/models/gpt-6-luna", "retrieved": "2026-12-21"}
 }

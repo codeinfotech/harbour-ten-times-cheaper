@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+import string
 
 GAP = " \x00 "  # replaces removed text, so a quote can never be stitched across the hole
 
@@ -34,6 +35,12 @@ def own_words(message: str) -> str:
 
 def _flat(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("’", "'").lower()).strip()
+
+
+def _trim(text: str) -> str:
+    """Drop punctuation at the two ends only. Models add "..." or a full stop there; an edit
+    anywhere inside means the words are not the customer's, and must still fail."""
+    return text.strip(string.punctuation + "…“”‘’–— ")
 
 
 # ---- requests -------------------------------------------------------------------------------
@@ -132,8 +139,8 @@ def problems(requests: list[dict], message: str) -> list[str]:
         intent = req["intent"]
         if intent == "other":
             continue  # always handed off, so there is nothing to prove
-        quote = _flat(req["quote"]) if isinstance(req.get("quote"), str) else ""
-        if len(quote) < 4 or quote not in text:
+        quote = _trim(_flat(req["quote"])) if isinstance(req.get("quote"), str) else ""
+        if len(quote) < 4 or "\x00" in quote or quote not in text:
             found.append("quote_not_in_message")
             continue
         if _negated(intent, quote, text):
@@ -150,7 +157,7 @@ def problems(requests: list[dict], message: str) -> list[str]:
             req.pop("amount", None)     # the id decides; an unchecked extra must not
             req.pop("date_text", None)
 
-        words = _flat(str(req["date_text"])) if req.get("date_text") else ""
+        words = _trim(_flat(str(req["date_text"]))) if req.get("date_text") else ""
         if words and words not in quote:
             found.append("date_not_in_quote")
         if "amount" in req and not _amount_in(req["amount"], quote.replace(words, GAP) if words else quote):

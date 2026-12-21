@@ -1,15 +1,12 @@
 [
-  {"id": "A0-shipped", "agent": "shipped", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14"}, "changed": "Shipped agent, pinned reference model. The baseline."},
-  {"id": "A1-model-swap", "agent": "shipped", "env": {"LLM_MODEL": "gpt-6-luna"}, "changed": "A0 with only the model swapped."},
-  {"id": "A2-no-restart", "agent": "loop", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14", "LOOP_RESTART": "0"}, "changed": "A0 without restarting and re-sending the failed transcript."},
-  {"id": "A3-compact-prompt", "agent": "loop", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14", "LOOP_COMPACT": "1"}, "changed": "A0 with a condensed policy and tool list."},
-  {"id": "B0-lean-same-model", "agent": "lean", "lean": {"model": "gpt-4.1-mini-2025-04-14", "effort": ""}, "changed": "One interpretation call plus policy in code, on the baseline's own model."},
-  {"id": "B1-lean", "agent": "lean", "lean": {}, "changed": "B0 on gpt-6-luna with reasoning off. The proposed point."},
-  {"id": "C1-no-tripwires", "agent": "lean", "lean": {"tripwires": false}, "changed": "B1 without the free must-be-human patterns."},
-  {"id": "C2-no-precheck", "agent": "lean", "lean": {"precheck": false}, "changed": "B1 without reading limits before calling a tool."},
-  {"id": "C3-no-grounding", "agent": "lean", "lean": {"grounding": false}, "changed": "B1 without checking extracted values against the message."},
-  {"id": "C4-full-policy", "agent": "lean", "lean": {"prompt": "full_policy"}, "changed": "B1 with the whole policy.md added to the prompt."},
-  {"id": "C5-reasoning-low", "agent": "lean", "lean": {"effort": "low", "max_output_tokens": 1500}, "changed": "B1 with low reasoning effort."},
-  {"id": "C6-fallback", "agent": "lean", "lean": {"fallback_model": "gpt-6-luna", "fallback_effort": "medium", "max_output_tokens": 2500}, "changed": "B1 with a second, reasoning call when validation fails."},
-  {"id": "C7-rules-only", "agent": "lean", "lean": {"interpreter": "rules"}, "changed": "No model: patterns only. Shows what the model buys."}
+  {"id": "P0", "est_usd_per_case": 0.00422, "label": "shipped agent", "agent": "shipped", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14"}, "changed": "The shipped agent on the pinned reference model.", "question": "What is the baseline?"},
+  {"id": "P1", "est_usd_per_case": 0.00372, "label": "loop, no restarts", "agent": "loop", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14", "LOOP_RESTART": "0"}, "changed": "P0 without restarting and re-sending the failed transcript.", "question": "What do restarts cost?"},
+  {"id": "P2", "est_usd_per_case": 0.00103, "label": "loop, short prompt", "agent": "loop", "env": {"LLM_MODEL": "gpt-4.1-mini-2025-04-14", "LOOP_RESTART": "0", "LOOP_COMPACT": "1"}, "changed": "P1 with a condensed policy and tool list.", "question": "What does the policy text cost?"},
+  {"id": "P3", "est_usd_per_case": 0.00056, "label": "loop, short prompt, nano", "agent": "loop", "env": {"LLM_MODEL": "gpt-5.4-nano-2026-03-17", "LOOP_RESTART": "0", "LOOP_COMPACT": "1", "LOOP_EFFORT": "none"}, "changed": "P2 on GPT-5.4 nano, reasoning off.", "question": "Is a cheap loop good enough?"},
+  {"id": "P4", "est_usd_per_case": 0.00034, "label": "one call plus code", "agent": "lean", "lean": {"model": "gpt-4.1-mini-2025-04-14", "effort": ""}, "changed": "One reading call, then policy in code, on the baseline's own model.", "question": "What does the design alone save?"},
+  {"id": "P5", "est_usd_per_case": 0.00020, "label": "one call plus code, nano", "agent": "lean", "lean": {"model": "gpt-5.4-nano-2026-03-17", "effort": "none"}, "changed": "P4 on GPT-5.4 nano, reasoning off.", "question": "Main candidate"},
+  {"id": "P6", "est_usd_per_case": 0.00009, "label": "one call plus code, Luna", "agent": "lean", "lean": {"model": "gpt-6-luna", "effort": "none"}, "changed": "P5 on GPT-6 Luna, reasoning off.", "question": "Production path"},
+  {"id": "P7", "est_usd_per_case": 0.00030, "label": "second reading on failed checks", "agent": "lean", "lean": {"model": "gpt-5.4-nano-2026-03-17", "effort": "none", "fallback_model": "gpt-5.4-nano-2026-03-17", "fallback_effort": "low"}, "changed": "P5 with a second, reasoning call when the first reading fails its checks.", "question": "Does it rescue more than it breaks?"},
+  {"id": "P8", "est_usd_per_case": 0.00023, "label": "one call returns the full plan", "agent": "lean", "lean": {"model": "gpt-5.4-nano-2026-03-17", "effort": "none", "interpreter": "full_plan"}, "changed": "P5, but the model sees the account and returns the plan; same guards.", "question": "Strongest rival design"},
+  {"id": "P9", "est_usd_per_case": 0, "label": "rules only", "agent": "lean", "lean": {"interpreter": "rules"}, "changed": "P5 with patterns in place of the model.", "question": "What does the model add?"}
 ]

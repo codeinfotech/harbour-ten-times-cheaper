@@ -66,6 +66,7 @@ class Reading:
     problems: list[str] = field(default_factory=list)
     source: str = "llm"
     digits_rejected: bool = False
+    nothing_to_do: bool = False     # full_plan only: the model saw it is already done
 
     def as_json(self) -> str:
         return json.dumps({"requests": self.requests, "flags": self.flags, "last4": self.last4})
@@ -158,17 +159,18 @@ def interpret(message: str, cfg: Config) -> Reading:
         reading.source = "cache"
         return check(reading, message) if cfg.grounding else reading
 
-    def ask(model: str, effort: str, stage: str) -> Reading:
+    def ask(model: str, effort: str, stage: str, cap: int) -> Reading:
         reply = llm.complete(
             [{"role": "system", "content": _system_prompt(cfg)},
              {"role": "user", "content": f"Message:\n{message}"}],
-            model=model, effort=effort, max_tokens=cfg.max_output_tokens, stage=stage)
+            model=model, effort=effort, max_tokens=cap, stage=stage)
         got = parse(reply["content"])
         return check(got, message) if cfg.grounding else got
 
-    reading = ask(cfg.model, cfg.effort, "interpret")
+    reading = ask(cfg.model, cfg.effort, "interpret", cfg.max_output_tokens)
     if (reading.problems or reading.digits_rejected) and cfg.fallback_model:
-        second = ask(cfg.fallback_model, cfg.fallback_effort, "fallback")
+        second = ask(cfg.fallback_model, cfg.fallback_effort, "fallback",
+                     cfg.fallback_max_output_tokens)
         # Flags are safety signals: keep them from either reading.
         second.flags = sorted(set(second.flags) | set(reading.flags))
         if "unknown_flag" in reading.problems:

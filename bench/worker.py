@@ -35,7 +35,8 @@ def main() -> None:
     backend.close()
     print(json.dumps({"latency_s": round(latency, 4), "error": error,
                       "handoff_reason": result.get("handoff_reason"),
-                      "reading_source": result.get("reading_source")}))
+                      "reading_source": result.get("reading_source"),
+                      "reading_problems": result.get("reading_problems") or []}))
 
 
 if __name__ == "__main__":

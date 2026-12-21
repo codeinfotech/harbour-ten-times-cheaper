@@ -17,9 +17,13 @@ from lean.config import Config  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch, tmp_path):
-    """No test may reach a network, whatever keys are in the environment."""
-    def refuse(*args, **kwargs):
-        raise AssertionError("a test tried to open a network connection")
+    """No test may leave this machine, whatever keys are in the environment."""
+    connect = socket.socket.connect
+
+    def refuse(self, address):
+        if isinstance(address, tuple) and address[0] != "127.0.0.1":
+            raise AssertionError(f"a test tried to reach {address}")
+        return connect(self, address)
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setenv("HARBOUR_TRACE_FILE", str(tmp_path / "traces.jsonl"))
     for name in ("LLM_API_KEY", "LEAN_CONFIG"):

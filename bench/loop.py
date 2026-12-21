@@ -3,14 +3,15 @@
 LOOP_RESTART=0  after a refused tool, continue the conversation instead of starting over with the
                 whole failed transcript pasted in
 LOOP_COMPACT=1  short tool signatures and condensed policy instead of the full text
-With neither set this must behave like harbour.agent.run_case (tests/test_loop.py checks it).
+LOOP_EFFORT=x   send this reasoning effort; the shipped client sends none at all
+With none of them set this must behave like harbour.agent.run_case (tests/test_loop.py checks it).
 """
 from __future__ import annotations
 
 import json
 import os
 
-import lean  # noqa: F401
+from lean import llm as lean_llm
 from harbour import agent as shipped
 from harbour import llm
 
@@ -40,6 +41,10 @@ def run_case(backend, case_id, customer_id, message, *, loan_id=None):
     if os.environ.get("LOOP_COMPACT") == "1":
         prompt = _compact_prompt()
         shipped.build_system_prompt = lambda policy=None: prompt
+    if effort := os.environ.get("LOOP_EFFORT"):
+        # Each case has its own process, so this swap cannot reach another operating point.
+        llm.complete = lambda messages, *, max_tokens=800, tools=None: lean_llm.complete(
+            messages, model=os.environ["LLM_MODEL"], effort=effort, max_tokens=max_tokens, stage="agent_loop")
     if os.environ.get("LOOP_RESTART", "1") != "0":
         return shipped.run_case(backend, case_id, customer_id, message, loan_id=loan_id)
 

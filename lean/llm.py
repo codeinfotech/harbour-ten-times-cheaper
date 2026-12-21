@@ -5,6 +5,7 @@ fallback), and `reasoning_effort` must be sent or a reasoning model bills hidden
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -47,7 +48,7 @@ def complete(messages: list[dict], *, model: str, effort: str, max_tokens: int, 
                 detail = exc.read().decode("utf-8", "replace")[:300]
                 if last or exc.code not in shipped._RETRY_STATUS:
                     raise LLMError(f"HTTP {exc.code}: {detail}") from exc
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except (OSError, http.client.HTTPException, json.JSONDecodeError) as exc:
                 if last:
                     raise LLMError(f"transport error: {exc}") from exc
             shipped._sleep_backoff(attempt)

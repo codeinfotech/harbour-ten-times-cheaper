@@ -14,7 +14,7 @@ from . import ROOT  # noqa: F401
 from harbour import policy, tracing
 from harbour.backend import NotFound, PolicyError
 
-from . import planner, rules
+from . import fullplan, planner, rules
 from .config import Config
 from .interpret import interpret
 from .journal import WRITES, Journal, lock_for
@@ -28,6 +28,8 @@ def run_case(backend: Any, case_id: str, customer_id: str, message: str, *,
     cfg = config or Config.load()
     with lock_for(case_id):
         journal = Journal(backend.conn, case_id)
+        if not journal.same_request(customer_id, loan_id, message):
+            return _refuse(case_id)
         if first := journal.result():
             return first
         trace_id = tracing.new_trace()
@@ -39,6 +41,20 @@ def run_case(backend: Any, case_id: str, customer_id: str, message: str, *,
         return case.close(trace_id, source)
 
 
+def _refuse(case_id: str) -> dict[str, Any]:
+    """This case id was first used for a different request. Do nothing and say nothing about it.
+
+    Nothing is written to the audit log either: that row would land on the first customer's case.
+    """
+    tracing.set_case_id(case_id)
+    trace_id = tracing.new_trace()
+    with tracing.start_span("case", **{"harbour.case_id": case_id, "harbour.handoff_reason": "case_id_reused"}):
+        pass
+    return {"case_id": case_id, "summary": "Request refused (case_id_reused). Nothing was done. "
+            "Send it again with a new case id.", "actions_taken": [], "trace_id": trace_id, "steps": 0,
+            "handoff_reason": "case_id_reused", "reading_source": "none"}
+
+
 class _Case:
     def __init__(self, backend: Any, journal: Journal, case_id: str, customer_id: str) -> None:
         self.backend, self.journal = backend, journal
@@ -46,6 +62,7 @@ class _Case:
         self.notes: list[str] = []
         self.code: str | None = None
         self.verified = False
+        self.problems: list[str] = []
 
     def work(self, message: str, loan_id: str | None, cfg: Config) -> str:
         """Take the case as far as policy allows. Sets `code` if a person must take over."""
@@ -62,10 +79,15 @@ class _Case:
                 source = "tripwire"
                 raise planner.Handoff(f"policy_{flag}")
             try:
-                reading = interpret(message, cfg)
+                if cfg.interpreter == "full_plan":
+                    reading = fullplan.read(message, planner.Facts(self.backend.conn, self.customer_id),
+                                            loan_id, self.backend.today.isoformat(), cfg)
+                else:
+                    reading = interpret(message, cfg)
             except LLMError as exc:
                 raise planner.Handoff("interpreter_unavailable") from exc
             source = reading.source
+            self.problems = reading.problems + ["digits_not_offered"] * reading.digits_rejected
             if reading.flags:
                 raise planner.Handoff(f"policy_{reading.flags[0]}")
             if reading.problems:
@@ -80,6 +102,9 @@ class _Case:
         return source
 
     def _carry_out(self, reading, message: str, loan_id: str | None, cfg: Config) -> None:
+        if reading.nothing_to_do:
+            self.notes.append("No change was made to the account for this request.")
+            return
         # 1. A money request with no usable digits stops here, before anything is looked up.
         if planner.asks_for_money_action(reading.requests) and not reading.last4:
             raise planner.Handoff("identity_not_provided")
@@ -140,6 +165,7 @@ class _Case:
         actions = list(dict.fromkeys(done))
         self.backend.commit(self.case_id, summary=summary, actions_taken=actions)
         result = {"case_id": self.case_id, "summary": summary, "actions_taken": actions,
-                  "trace_id": trace_id, "steps": 1, "handoff_reason": self.code, "reading_source": source}
+                  "trace_id": trace_id, "steps": 1, "handoff_reason": self.code, "reading_source": source,
+                  "reading_problems": self.problems}
         self.journal.save(result)
         return result

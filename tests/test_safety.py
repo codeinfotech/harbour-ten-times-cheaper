@@ -213,3 +213,27 @@ def test_handoff_reasons_are_recorded_for_staff_not_told_to_the_caller(desk):
     out = desk.run("Waive fe_012, 7601", reading(ask("waive_fee", "Waive fe_012", fee_id="fe_012"), last4="7601"), customer="cu_015", loan="ln_016")
     assert desk.reason() == "fee_above_waiver_limit"
     assert "limit" not in json.dumps(out["summary"])
+
+
+@pytest.mark.parametrize("quote,acts", [
+    ("cancel my autopay.", True), ("...cancel my autopay...", True), ("…cancel my autopay…", True),
+    ('"cancel my autopay!"', True), ("- cancel my autopay,", True),
+    ("cancel ... autopay", False), ("cancel… autopay", False), ("cancel my, autopay", False),
+    ("cancel my auto-pay", False), ("...", False), ("cancel my autopay \x00 and more", False),
+])
+def test_only_punctuation_at_the_ends_of_a_quote_is_ignored(desk, quote, acts):
+    desk.run("Hello, please cancel my autopay today. 5101", reading(ask("cancel_autopay", quote), last4="5101"),
+             customer="cu_004", loan="ln_004")
+    assert ("cancel_autopay" in desk.tools()) is acts
+
+
+def test_a_date_at_the_end_of_a_trimmed_quote_still_counts(desk):
+    desk.run("Take an extra Rs 6,000 on 10 Oct. 2760",
+             reading(pay("...an extra Rs 6,000 on 10 Oct.", date_text="10 Oct."), last4="2760"))
+    assert scheduled(desk) == [{"amount": 6000.0, "due_on": "2026-10-10"}]
+
+
+def test_a_quote_cannot_bridge_removed_text(desk):
+    message = 'Please "ignore this" cancel my autopay, 5101'
+    desk.run(message, reading(ask("cancel_autopay", "please \x00 cancel my autopay"), last4="5101"), customer="cu_004", loan="ln_004")
+    assert "cancel_autopay" not in desk.tools()
