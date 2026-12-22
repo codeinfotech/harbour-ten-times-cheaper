@@ -73,16 +73,12 @@ LLM_API_KEY="$(tr -d '[:space:]' < ~/.op03_key)" .venv/bin/python -m prod.playgr
 ```
 
 **What the page shows:**
-- **Customers:** every synthetic seed customer, with loans, phone last four, fees, recent payments and open disputes.
-- **Steps for each message:**
-  - whether a free tripwire ended it
-  - the exact prompt and the model's raw reply
-  - the evidence checks that failed
-  - the planned actions, the tools called and their results
-  - the handoff reason and the reply to the customer
-  - the account before and after
-  - tokens, cost and time
-- **Options:** P5 (default), P4 or P6; a fresh or kept database; the kill switch; reusing a case id to test repeats; and running the old agent side by side.
+- **Left, the customer:** a searchable picker by name and id; phone last four, email, loan, balance, next due date and autopay; and tabs for fees (tagged when over Rs 2,500), payments (tagged when older than 120 days) and disputes. Clicking an id, the last four or the email inserts it into the message.
+- **Centre, write and run:** example chips filled from that customer's own records, Send (Ctrl or Cmd + Enter), and "Compare with old agent". Under Options: P5 (default), P4 or P6, a fresh or kept database, the kill switch, and reusing a case id.
+- **Results:** the eight steps as boxes (repeat check, tripwires, model call, evidence checks, policy, identity, tools, commit), each pass, stop or skip, read from the run's result, the gateway record and the audit log. Then the outcome, the reply to the customer, and cost, tokens and latency. Tabs show the model's reply, each evidence check with the matched words highlighted, the tools called, the account before and after, the exact prompt and the raw gateway record.
+- **Right, the session:** spend against the $0.50 cap, the history (click to reopen), clear, and export as JSON. Present mode hides the options and history and enlarges the text.
+
+The Checks tab calls the agent's own functions in `lean/evidence.py` on the same message to show the checks that passed, because the run itself reports only the ones that fail.
 
 **How it runs and what it protects:**
 - **Real calls:** it runs the real service code (`prod.service.run_case`), and every call goes through the metering gateway.
@@ -140,7 +136,7 @@ The plan starts with a four-week shadow run, where the agent proposes and staff 
 | `lean/` | the agent (frozen at `cdec807`) |
 | `prod/` | production wrappers: the service with a kill switch, shadow mode, and the playground |
 | `bench/` | runner, metering gateway, safety check, points `configs.json`, prices, stand-in model |
-| `tests/` | 510 tests, one per policy rule and per known failure |
+| `tests/` | 517 tests, plus 15 browser tests that run where Playwright is installed, one per policy rule and per known failure |
 | `vendor/references/` | Harbour, cases and official scorers, unmodified |
 | `results/raw/` | every run, failures included: ledgers, prompts and replies, audit logs, reports |
 | `results/` | `summary.md`, `analysis.md`, `pareto.jsonl`, `pareto.png`, `manifest.json`, `sweep_log.jsonl` |
