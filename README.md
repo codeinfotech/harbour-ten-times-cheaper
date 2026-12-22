@@ -63,6 +63,34 @@ The service runs on its defaults: `gpt-5.4-nano-2026-03-17` with reasoning off, 
 
 `scripts/service_check.py` sends cases through this real entry point, one fresh database each, with every call metered. It checks that the audit log, final tables, ledger rows and official scores are identical to `bench/run.py`. It passed for 5 cases on the stand-in model and 3 cases on the real model ($0.0011).
 
+## Playground
+
+Type a customer message and watch the frozen agent handle it, step by step:
+
+```bash
+LLM_API_KEY="$(tr -d '[:space:]' < ~/.op03_key)" .venv/bin/python -m prod.playground
+# then open http://127.0.0.1:8090
+```
+
+**What the page shows:**
+- **Customers:** every synthetic seed customer, with loans, phone last four, fees, recent payments and open disputes.
+- **Steps for each message:**
+  - whether a free tripwire ended it
+  - the exact prompt and the model's raw reply
+  - the evidence checks that failed
+  - the planned actions, the tools called and their results
+  - the handoff reason and the reply to the customer
+  - the account before and after
+  - tokens, cost and time
+- **Options:** P5 (default), P4 or P6; a fresh or kept database; the kill switch; reusing a case id to test repeats; and running the old agent side by side.
+
+**How it runs and what it protects:**
+- **Real calls:** it runs the real service code (`prod.service.run_case`), and every call goes through the metering gateway.
+- **Spend:** session spend stops at $0.50.
+- **Access:** it answers only on 127.0.0.1.
+- **The key:** it is never shown or saved.
+- **Files:** sessions are written to `/tmp/playground/`.
+
 ## Measure
 
 ```bash
@@ -110,9 +138,9 @@ The plan starts with a four-week shadow run, where the agent proposes and staff 
 | Path | What |
 |---|---|
 | `lean/` | the agent (frozen at `cdec807`) |
-| `prod/` | production wrappers: the service with a kill switch, and shadow mode |
+| `prod/` | production wrappers: the service with a kill switch, shadow mode, and the playground |
 | `bench/` | runner, metering gateway, safety check, points `configs.json`, prices, stand-in model |
-| `tests/` | 494 tests, one per policy rule and per known failure |
+| `tests/` | 510 tests, one per policy rule and per known failure |
 | `vendor/references/` | Harbour, cases and official scorers, unmodified |
 | `results/raw/` | every run, failures included: ledgers, prompts and replies, audit logs, reports |
 | `results/` | `summary.md`, `analysis.md`, `pareto.jsonl`, `pareto.png`, `manifest.json`, `sweep_log.jsonl` |
